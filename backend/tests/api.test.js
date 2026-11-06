@@ -2,8 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const app = require('../src/app');
+const { closePool } = require('../src/config/db');
 
 test('API Endpoints Test Suite', async (t) => {
+  t.after(async () => {
+    await closePool();
+  });
+
   await t.test('GET /api returns API information', async () => {
     const res = await request(app).get('/api');
     assert.equal(res.status, 200);

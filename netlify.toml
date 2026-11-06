@@ -1,0 +1,14 @@
+# Netlify Configuration for Nivasa Hub
+[build]
+  base = "frontend"
+  publish = "frontend/dist"
+  command = "npm --prefix frontend run build"
+
+[build.environment]
+  NODE_VERSION = "18"
+
+# Client-side SPA routing fallback: allows refreshing on /find-accommodation, /login, etc.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

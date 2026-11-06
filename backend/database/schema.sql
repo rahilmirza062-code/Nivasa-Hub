@@ -57,8 +57,10 @@ CREATE TABLE IF NOT EXISTS student_teacher_profiles (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL UNIQUE,
     college_id INT NULL,
+    college_name_input VARCHAR(255) NULL,
     user_type ENUM('student', 'teacher') NOT NULL,
     department VARCHAR(100) NULL,
+    academic_year_or_designation VARCHAR(100) NULL,
     id_card_proof_url VARCHAR(500) NULL,
     is_college_verified BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -67,6 +69,23 @@ CREATE TABLE IF NOT EXISTS student_teacher_profiles (
     CONSTRAINT fk_profiles_college FOREIGN KEY (college_id) REFERENCES colleges(id) ON DELETE SET NULL,
     INDEX idx_profiles_college (college_id),
     INDEX idx_profiles_user_type (user_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 3b. Room Owner Profiles Table
+-- Optional business name and contact information for room hosts
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS owner_profiles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL UNIQUE,
+    business_name VARCHAR(150) NULL,
+    alternate_phone VARCHAR(20) NULL,
+    address TEXT NULL,
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_owner_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_owner_profiles_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -147,8 +166,9 @@ CREATE TABLE IF NOT EXISTS enquiries (
     id INT AUTO_INCREMENT PRIMARY KEY,
     property_id INT NOT NULL,
     user_id INT NOT NULL,
+    contact_phone VARCHAR(20) NULL,
     message TEXT NOT NULL,
-    status ENUM('pending', 'responded', 'closed') NOT NULL DEFAULT 'pending',
+    status ENUM('pending', 'responded', 'accepted', 'rejected', 'closed') NOT NULL DEFAULT 'pending',
     owner_response TEXT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -186,7 +206,7 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE TABLE IF NOT EXISTS reports (
     id INT AUTO_INCREMENT PRIMARY KEY,
     reporter_id INT NOT NULL,
-    property_id INT NOT NULL,
+    property_id INT NULL,
     reason VARCHAR(150) NOT NULL,
     description TEXT NULL,
     status ENUM('pending', 'investigating', 'resolved', 'dismissed') NOT NULL DEFAULT 'pending',
@@ -194,7 +214,7 @@ CREATE TABLE IF NOT EXISTS reports (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_reports_property FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_property FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE SET NULL,
     INDEX idx_reports_reporter (reporter_id),
     INDEX idx_reports_property (property_id),
     INDEX idx_reports_status (status)

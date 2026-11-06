@@ -41,3 +41,29 @@ Thumbs.db
 desktop.ini
 *.tmp
 *.bak
+*.active-port
+backend/.active-port
+
+# Uploaded property images & local file uploads
+backend/uploads/**
+!backend/uploads/.gitkeep
+!backend/uploads/properties/.gitkeep
+
+# Database backups & local dumps
+backend/backups/
+*.dump
+*.sql.gz
+
+# Temporary development audit dumps
+PROJECT_FILES.txt
+
+
+scratch/
+
+/backend/database/seed_production.sql
+
+scratch/
+
+/backend/database/seed_production.sql
+
+scratch/

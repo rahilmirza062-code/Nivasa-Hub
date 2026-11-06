@@ -1,40 +1,134 @@
 import React from 'react';
 import PropertyCard from './PropertyCard';
+import { getImageUrl } from '../services/api';
 
 export default function FeaturedListings({
-  properties,
+  properties = [],
+  pagination = null,
+  isLoading = false,
+  errorMessage = null,
   selectedCategory,
   setSelectedCategory,
+  sortOption = 'newest',
+  onSortChange,
+  // Active Filter states for chips
+  searchQuery = '',
+  onRemoveSearchQuery,
+  propertyType = 'all',
+  onRemovePropertyType,
+  maxBudget = 'any',
+  onRemoveMaxBudget,
+  furnishing = 'all',
+  onRemoveFurnishing,
+  targetTenant = 'any',
+  onRemoveTargetTenant,
+  activeQuickTag = '',
+  onRemoveQuickTag,
+  // Actions
   onSelectProperty,
-  onResetFilters
+  onResetFilters,
+  onRetry,
+  onPageChange,
+  // Saved properties (favorites)
+  savedPropertyIds = [],
+  savingPropertyIds = [],
+  onToggleSave,
+  // Recently viewed properties
+  recentlyViewed = [],
+  onClearRecentlyViewed
 }) {
   const categories = [
-    { id: 'all', label: 'All Demo Listings' },
+    { id: 'all', label: 'All Accommodations' },
     { id: 'single_room', label: 'Single Rooms' },
     { id: 'pg_hostel', label: 'PG & Hostels' },
-    { id: 'flat', label: '1BHK & 2BHK Flats' },
+    { id: 'flat', label: 'Flats & Apartments' },
     { id: 'shared_room', label: 'Shared Rooms' }
   ];
+
+  const TYPE_LABELS = {
+    single_room: 'Single Room',
+    shared_room: 'Shared Room',
+    flat: 'Flat / Apt',
+    pg_hostel: 'PG Hostel'
+  };
+
+  const FURNISHING_LABELS = {
+    fully_furnished: 'Fully Furnished',
+    semi_furnished: 'Semi-Furnished',
+    unfurnished: 'Unfurnished'
+  };
+
+  const TENANT_LABELS = {
+    student_only: 'Students Only',
+    teacher_only: 'Faculty Only'
+  };
+
+  // Determine which filter chips to show
+  const activeChips = [];
+  if (searchQuery.trim()) {
+    activeChips.push({
+      id: 'search',
+      label: `"${searchQuery.trim()}"`,
+      onRemove: onRemoveSearchQuery
+    });
+  }
+  if (propertyType !== 'all') {
+    activeChips.push({
+      id: 'type',
+      label: `Type: ${TYPE_LABELS[propertyType] || propertyType}`,
+      onRemove: onRemovePropertyType
+    });
+  }
+  if (maxBudget !== 'any') {
+    activeChips.push({
+      id: 'budget',
+      label: `Max: ₹${Number(maxBudget).toLocaleString('en-IN')}`,
+      onRemove: onRemoveMaxBudget
+    });
+  }
+  if (furnishing && furnishing !== 'all') {
+    activeChips.push({
+      id: 'furnishing',
+      label: FURNISHING_LABELS[furnishing] || furnishing,
+      onRemove: onRemoveFurnishing
+    });
+  }
+  if (targetTenant && targetTenant !== 'any') {
+    activeChips.push({
+      id: 'tenant',
+      label: TENANT_LABELS[targetTenant] || targetTenant,
+      onRemove: onRemoveTargetTenant
+    });
+  }
+  if (activeQuickTag) {
+    activeChips.push({
+      id: 'quicktag',
+      label: activeQuickTag,
+      onRemove: onRemoveQuickTag
+    });
+  }
 
   return (
     <section id="featured" className="section">
       <div className="container">
         <div className="section-header">
-          <div className="section-tag">Featured Preview</div>
+          <div className="section-tag">Verified Accommodation Discovery</div>
           <h2 className="section-title">Verified Spaces Near Top Campuses</h2>
           <p className="section-subtitle">
-            Explore sample accommodations near university colleges. 
-            All cards below are mock data to demonstrate the upcoming listing architecture.
+            Explore authentic, campus-proximity student rooms and research faculty apartments.
+            All listings are verified for student safety and transparent pricing.
           </p>
         </div>
 
-        {/* Filter categories bar */}
+        {/* Filter categories & Sorting bar */}
         <div className="listings-filter-bar">
-          <div className="filter-pills-group">
+          <div className="filter-pills-group" role="tablist" aria-label="Accommodation Categories">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
+                role="tab"
+                aria-selected={selectedCategory === cat.id}
                 className={`filter-pill ${selectedCategory === cat.id ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat.id)}
               >
@@ -43,23 +137,165 @@ export default function FeaturedListings({
             ))}
           </div>
 
-          <div className="listings-count">
-            Showing <strong>{properties.length}</strong> sample listings
+          <div className="listings-actions-wrap">
+            {/* Sorting control */}
+            <div className="sort-control-wrap">
+              <label htmlFor="listings-sort" className="sort-label">Sort By:</label>
+              <select
+                id="listings-sort"
+                className="sort-select"
+                value={sortOption}
+                onChange={(e) => onSortChange && onSortChange(e.target.value)}
+                aria-label="Sort accommodations by"
+              >
+                <option value="newest">Newest First</option>
+                <option value="rent_asc">Lowest Rent (₹ to ₹₹₹)</option>
+                <option value="rent_desc">Highest Rent (₹₹₹ to ₹)</option>
+              </select>
+            </div>
+
+            <div className="listings-count">
+              {isLoading ? (
+                <span>Updating results...</span>
+              ) : pagination ? (
+                <span>Showing <strong>{properties.length}</strong> of <strong>{pagination.total}</strong> spaces</span>
+              ) : (
+                <span>Showing <strong>{properties.length}</strong> spaces</span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Cards Grid */}
-        {properties.length > 0 ? (
-          <div className="properties-grid">
-            {properties.map((prop) => (
-              <PropertyCard
-                key={prop.id}
-                property={prop}
-                onSelectProperty={onSelectProperty}
-              />
+        {/* Active Filter Chips Bar */}
+        {activeChips.length > 0 && (
+          <div className="active-filters-wrap" aria-label="Active Search Filters">
+            <span className="active-filters-label">Active Filters:</span>
+            {activeChips.map((chip) => (
+              <span key={chip.id} className="filter-chip">
+                <span>{chip.label}</span>
+                <button
+                  type="button"
+                  className="filter-chip-remove"
+                  onClick={chip.onRemove}
+                  aria-label={`Remove filter ${chip.label}`}
+                  title="Remove this filter"
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+            <button
+              type="button"
+              className="filter-chips-clear-all"
+              onClick={onResetFilters}
+            >
+              Clear All Filters
+            </button>
+          </div>
+        )}
+
+        {/* Loading Skeleton State */}
+        {isLoading && (
+          <div className="properties-grid" aria-busy="true" aria-label="Loading accommodations">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="skeleton-card">
+                <div className="skeleton-box skeleton-image"></div>
+                <div className="skeleton-content">
+                  <div className="skeleton-box skeleton-line" style={{ width: '75%', height: '18px' }}></div>
+                  <div className="skeleton-box skeleton-line" style={{ width: '50%', height: '14px' }}></div>
+                  <div className="skeleton-box skeleton-line" style={{ width: '90%', height: '12px' }}></div>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                    <div className="skeleton-box" style={{ width: '80px', height: '24px', borderRadius: '999px' }}></div>
+                    <div className="skeleton-box" style={{ width: '90px', height: '24px', borderRadius: '999px' }}></div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                    <div className="skeleton-box" style={{ width: '90px', height: '26px' }}></div>
+                    <div className="skeleton-box" style={{ width: '100px', height: '34px', borderRadius: '12px' }}></div>
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
-        ) : (
+        )}
+
+        {/* Error State with Retry (No fake data fallback) */}
+        {!isLoading && errorMessage && (
+          <div style={{ maxWidth: '640px', margin: '30px auto' }}>
+            <div className="auth-alert-error" role="alert">
+              <span>⚠️</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '12px', flexWrap: 'wrap' }}>
+                <span>{errorMessage}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onRetry}
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Real Cards Grid */}
+        {!isLoading && !errorMessage && properties.length > 0 && (
+          <>
+            <div className="properties-grid">
+              {properties.map((prop) => (
+                <PropertyCard
+                  key={prop.id}
+                  property={prop}
+                  onSelectProperty={onSelectProperty}
+                  isSaved={savedPropertyIds.includes(prop.id)}
+                  isSaving={savingPropertyIds.includes(prop.id)}
+                  onToggleSave={onToggleSave}
+                />
+              ))}
+            </div>
+
+            {/* Pagination Controls */}
+            {pagination && pagination.totalPages > 1 && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '16px',
+                marginTop: '40px',
+                paddingTop: '20px',
+                borderTop: '1px solid var(--border-subtle)'
+              }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!pagination.hasPrevPage}
+                  onClick={() => onPageChange(pagination.page - 1)}
+                  style={{ minWidth: '100px' }}
+                  aria-label="Go to previous page"
+                >
+                  ← Previous
+                </button>
+
+                <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                  Page <strong style={{ color: 'var(--teal-400)' }}>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!pagination.hasNextPage}
+                  onClick={() => onPageChange(pagination.page + 1)}
+                  style={{ minWidth: '100px' }}
+                  aria-label="Go to next page"
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Empty State */}
+        {!isLoading && !errorMessage && properties.length === 0 && (
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-medium)',
@@ -70,9 +306,9 @@ export default function FeaturedListings({
             margin: '0 auto'
           }}>
             <p style={{ fontSize: '2.5rem', marginBottom: '12px' }}>🔍</p>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>No demo listings match your criteria</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '20px' }}>
-              Try adjusting the college name, accommodation category, or price budget in the search box above.
+            <h3 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>No verified accommodations match your criteria</h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '20px', lineHeight: 1.6 }}>
+              No active listings currently match these search parameters. Try expanding your budget, selecting another accommodation type, or clearing filters.
             </p>
             <button
               type="button"
@@ -81,6 +317,76 @@ export default function FeaturedListings({
             >
               Reset All Filters
             </button>
+          </div>
+        )}
+
+        {/* Recently Viewed Properties Section (Requirement 4D) */}
+        {recentlyViewed && recentlyViewed.length > 0 && (
+          <div className="recently-viewed-section" aria-label="Recently viewed stays">
+            <div className="recently-viewed-header">
+              <div>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  🕒 Recently Viewed by You
+                </h3>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                  Quickly jump back into spaces you previously inspected on this device
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onClearRecentlyViewed}
+                style={{ fontSize: '0.78rem', padding: '6px 12px' }}
+                aria-label="Clear recently viewed history"
+              >
+                Clear History
+              </button>
+            </div>
+
+            <div className="recently-viewed-grid">
+              {recentlyViewed.map((recent) => (
+                <div
+                  key={recent.id}
+                  className="recent-card"
+                  onClick={() => onSelectProperty(recent)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectProperty(recent);
+                    }
+                  }}
+                  aria-label={`View details for recently viewed stay: ${recent.title}`}
+                >
+                  {recent.primaryImageUrl ? (
+                    <img
+                      src={getImageUrl(recent.primaryImageUrl)}
+                      alt={recent.title}
+                      className="recent-thumb"
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80';
+                      }}
+                    />
+                  ) : (
+                    <div className="recent-thumb" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem' }}>
+                      🏠
+                    </div>
+                  )}
+                  <div className="recent-info">
+                    <span className="recent-title" title={recent.title}>{recent.title}</span>
+                    <span className="recent-sub">
+                      {recent.collegeName ? `🎓 ${recent.collegeName}` : `📍 ${recent.city || 'Verified stay'}`}
+                    </span>
+                    <span className="recent-price">
+                      ₹{Number(recent.rentMonthly || 0).toLocaleString('en-IN')} / mo
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

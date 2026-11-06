@@ -1,6 +1,36 @@
 import React from 'react';
 
-export default function RoleCards() {
+export default function RoleCards({ onNavigate }) {
+  const handleOwnerClick = (e) => {
+    e.preventDefault();
+    if (onNavigate) {
+      onNavigate('register', 'room_owner');
+    } else {
+      const el = document.getElementById('featured');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleStudentClick = (e) => {
+    e.preventDefault();
+    if (onNavigate) {
+      onNavigate('find-accommodation');
+    } else {
+      const el = document.getElementById('search');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleAdminClick = (e) => {
+    e.preventDefault();
+    if (onNavigate) {
+      onNavigate('how-it-works');
+    } else {
+      const el = document.getElementById('how-it-works');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const roles = [
     {
       role: 'Student & Teacher',
@@ -20,7 +50,8 @@ export default function RoleCards() {
       ],
       actionText: 'Find Accommodation',
       actionHref: '#search',
-      buttonClass: 'btn-outline-teal'
+      buttonClass: 'btn-outline-teal',
+      onClick: handleStudentClick
     },
     {
       role: 'Room Owner',
@@ -39,8 +70,9 @@ export default function RoleCards() {
         'Direct tenant communication & occupancy tracking'
       ],
       actionText: 'List Your Property',
-      actionHref: '#featured',
-      buttonClass: 'btn-primary'
+      actionHref: '#register',
+      buttonClass: 'btn-primary',
+      onClick: handleOwnerClick
     },
     {
       role: 'Platform Admin',
@@ -60,7 +92,8 @@ export default function RoleCards() {
       ],
       actionText: 'Admin Governance',
       actionHref: '#how-it-works',
-      buttonClass: 'btn-secondary'
+      buttonClass: 'btn-secondary',
+      onClick: handleAdminClick
     }
   ];
 
@@ -71,7 +104,7 @@ export default function RoleCards() {
           <div className="section-tag">Role Architecture</div>
           <h2 className="section-title">Built Specifically for the Campus Ecosystem</h2>
           <p className="section-subtitle">
-            Nivasa Hub bridges the gap between academic tenants, local accommodation owners, 
+            Nivasa Hub bridges the gap between academic tenants, local accommodation owners,
             and platform administrators for a transparent, fraud-free housing experience.
           </p>
         </div>
@@ -96,13 +129,24 @@ export default function RoleCards() {
                 ))}
               </ul>
 
-              <a 
-                href={item.actionHref} 
-                className={`btn ${item.buttonClass}`}
-                style={{ width: '100%', marginTop: 'auto' }}
-              >
-                {item.actionText}
-              </a>
+              {item.onClick ? (
+                <button
+                  type="button"
+                  className={`btn ${item.buttonClass}`}
+                  style={{ width: '100%', marginTop: 'auto' }}
+                  onClick={item.onClick}
+                >
+                  {item.actionText}
+                </button>
+              ) : (
+                <a
+                  href={item.actionHref}
+                  className={`btn ${item.buttonClass}`}
+                  style={{ width: '100%', marginTop: 'auto' }}
+                >
+                  {item.actionText}
+                </a>
+              )}
             </div>
           ))}
         </div>

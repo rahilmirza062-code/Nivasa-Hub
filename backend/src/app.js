@@ -1,32 +1,114 @@
+require('./config/env');
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const apiRoutes = require('./routes/apiRoutes');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFound');
 
 const app = express();
 
-// Allowed origins configured from environment variable
-const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+const isProduction = process.env.NODE_ENV === 'production';
 
-// CORS Middleware
+// When deployed on cloud platforms (Render, Railway, Fly.io) behind reverse proxies,
+// trust the first proxy hop so secure cookies (HTTPS) and client IP resolution work properly.
+if (isProduction || process.env.TRUST_PROXY === 'true') {
+  app.set('trust proxy', 1);
+}
+
+// Security Hardening: Disable Express fingerprinting header
+app.disable('x-powered-by');
+
+// Security Hardening: Standard HTTP response protection headers
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  if (isProduction) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
+// Allowed origins configured from environment variable (supports comma-separated list)
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map(url => url.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+// CORS Middleware with credentials enabled for secure cookies
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps, curl, postman) or matching frontend
-    if (!origin || origin === clientUrl || origin.startsWith('http://localhost:')) {
-      callback(null, true);
-    } else {
-      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    // Allow requests with no origin (like mobile apps, curl, postman, server-to-server)
+    if (!origin) {
+      return callback(null, true);
     }
+
+    const cleanOrigin = origin.replace(/\/$/, '');
+
+    // Explicitly allowed client origins
+    if (allowedOrigins.includes(cleanOrigin)) {
+      return callback(null, true);
+    }
+
+    // Allow Netlify branch/preview deploys if a Netlify domain is configured in CLIENT_URL
+    if (cleanOrigin.endsWith('.netlify.app') && allowedOrigins.some(o => o.includes('.netlify.app'))) {
+      return callback(null, true);
+    }
+
+    // Allow localhost and loopback origins ONLY in non-production environments
+    if (!isProduction && (
+      cleanOrigin.startsWith('http://localhost:') ||
+      cleanOrigin.startsWith('http://127.0.0.1:') ||
+      cleanOrigin.startsWith('http://[::1]:') ||
+      cleanOrigin === 'http://localhost' ||
+      cleanOrigin === 'http://127.0.0.1' ||
+      cleanOrigin === 'http://[::1]'
+    )) {
+      return callback(null, true);
+    }
+
+    // Safely reject origin without raising unhandled server exceptions
+    callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With']
 }));
+
+// Cookie Parser Middleware
+app.use(cookieParser());
 
 // Body Parsing Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Static File Serving for Uploaded Property Images with Security Hardening
+const path = require('path');
+const storageService = require('./services/storageService');
+storageService.ensureUploadsDirectory();
+
+app.use(
+  '/uploads/properties',
+  (req, res, next) => {
+    // Only allow GET and HEAD methods for static images
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return res.status(405).json({ success: false, message: 'Method Not Allowed' });
+    }
+    // Set strict security headers to prevent MIME confusion, iframe hijacking, and script execution
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    next();
+  },
+  express.static(storageService.getUploadsDirectory(), {
+    index: false,
+    dotfiles: 'ignore',
+    fallthrough: false
+  })
+);
 
 // API Routes
 app.use('/api', apiRoutes);

@@ -1,5 +1,11 @@
-/**
- * Business Logic Services module for Nivasa Hub.
- * Domain services (auth, property, user, enquiry, review) will be added here in upcoming steps.
- */
-module.exports = {};
+const userService = require('./userService');
+const propertyService = require('./propertyService');
+const adminService = require('./adminService');
+const savedPropertyService = require('./savedPropertyService');
+
+module.exports = {
+  userService,
+  propertyService,
+  adminService,
+  savedPropertyService
+};

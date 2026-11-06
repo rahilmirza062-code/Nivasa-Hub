@@ -14,7 +14,32 @@ function getApiInfo(req, res) {
     documentation: '/docs/api-plan.md',
     endpoints: {
       root: '/api',
-      health: '/api/health'
+      health: '/api/health',
+      auth: {
+        register: '/api/auth/register',
+        login: '/api/auth/login',
+        logout: '/api/auth/logout',
+        me: '/api/auth/me'
+      },
+      users: {
+        profile: '/api/users/profile'
+      },
+      properties: {
+        public: '/api/properties',
+        ownerListings: '/api/properties/owner/my-listings'
+      },
+      admin: {
+        listings: '/api/admin/properties',
+        stats: '/api/admin/stats',
+        statusUpdate: '/api/admin/properties/:id/status'
+      },
+      savedProperties: {
+        list: '/api/saved-properties',
+        ids: '/api/saved-properties/ids',
+        save: '/api/saved-properties/:propertyId',
+        remove: '/api/saved-properties/:propertyId',
+        sync: '/api/saved-properties/sync'
+      }
     },
     timestamp: new Date().toISOString()
   });
