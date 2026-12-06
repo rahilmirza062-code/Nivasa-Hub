@@ -52,11 +52,6 @@ app.use(cors({
       return callback(null, true);
     }
 
-    // Allow Netlify branch/preview deploys if a Netlify domain is configured in CLIENT_URL
-    if (cleanOrigin.endsWith('.netlify.app') && allowedOrigins.some(o => o.includes('.netlify.app'))) {
-      return callback(null, true);
-    }
-
     // Allow localhost and loopback origins ONLY in non-production environments
     if (!isProduction && (
       cleanOrigin.startsWith('http://localhost:') ||

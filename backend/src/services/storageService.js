@@ -65,7 +65,8 @@ async function uploadToCloudinary(buffer, propertyId, ext) {
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
     method: 'POST',
-    body: formData
+    body: formData,
+    signal: AbortSignal.timeout(15000)
   });
 
   const data = await res.json();
@@ -87,6 +88,9 @@ async function uploadToCloudinary(buffer, propertyId, ext) {
  * @returns {Promise<boolean>}
  */
 async function deleteFromCloudinary(publicId) {
+  if (!isCloudinaryConfigured() || !publicId) {
+    return false;
+  }
   try {
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
     const apiKey = process.env.CLOUDINARY_API_KEY;
@@ -104,7 +108,8 @@ async function deleteFromCloudinary(publicId) {
 
     const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
       method: 'POST',
-      body: formData
+      body: formData,
+      signal: AbortSignal.timeout(15000)
     });
 
     const data = await res.json();
@@ -156,7 +161,17 @@ async function savePropertyImageFile(buffer, propertyId, ext) {
     return await uploadToCloudinary(buffer, safePropertyId, cleanExt);
   }
 
-  // Local File System Provider (Development Fallback)
+  // Never allow ephemeral local disk uploads in production
+  if (process.env.NODE_ENV === 'production') {
+    const err = new Error(
+      'Cloud image storage (Cloudinary) is not configured for production. Please configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.'
+    );
+    err.statusCode = 503;
+    err.code = 'CLOUD_STORAGE_NOT_CONFIGURED';
+    throw err;
+  }
+
+  // Local File System Provider (Development & Test Fallback Only)
   ensureUploadsDirectory();
 
   // Generate secure UUID filename: prop-{propertyId}-{uuid}.{ext}
@@ -192,12 +207,23 @@ async function deletePropertyImageFile(relativeUrlOrFilename) {
   }
 
   const trimmed = relativeUrlOrFilename.trim();
+  const configuredFolder = process.env.CLOUDINARY_FOLDER || 'nivasa_hub/properties';
 
-  // Handle Cloudinary URLs
-  if (trimmed.includes('cloudinary.com') || (isCloudinaryConfigured() && trimmed.startsWith('nivasa_hub/'))) {
-    // Extract public_id from Cloudinary URL (e.g. .../upload/v1234/nivasa_hub/properties/prop-1-xyz.jpg)
-    const match = trimmed.match(/\/upload\/(?:v\d+\/)?([^\.]+)/);
-    const publicId = match ? match[1] : trimmed;
+  // Handle Cloudinary URLs or public IDs
+  if (
+    trimmed.includes('res.cloudinary.com') ||
+    trimmed.includes('cloudinary.com') ||
+    (isCloudinaryConfigured() && (trimmed.startsWith(`${configuredFolder}/`) || trimmed.startsWith('nivasa_hub/')))
+  ) {
+    // Extract public_id from Cloudinary URL after /upload/ (stripping optional transformations and version)
+    const uploadIdx = trimmed.indexOf('/upload/');
+    let publicId = trimmed;
+    if (uploadIdx !== -1) {
+      let afterUpload = trimmed.slice(uploadIdx + '/upload/'.length);
+      // Strip optional version segment (v123456/) or leading transformation segments before v\d+/
+      afterUpload = afterUpload.split('?')[0].replace(/^(?:[^/]+\/)*?v\d+\//, '');
+      publicId = afterUpload.replace(/\.(jpg|jpeg|png|webp|gif|avif)$/i, '');
+    }
     return await deleteFromCloudinary(publicId);
   }
 

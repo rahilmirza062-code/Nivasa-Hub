@@ -65,9 +65,9 @@ async function migrateImages() {
       // Upload to Cloudinary
       const result = await savePropertyImageFile(fileBuffer, img.property_id, ext);
 
-      // Update database record with persistent Cloudinary URL
+      // Update database record with persistent Cloudinary URL (property_images has no updated_at column)
       await pool.execute(
-        'UPDATE property_images SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        'UPDATE property_images SET image_url = ? WHERE id = ?',
         [result.relativeUrl, img.id]
       );
 

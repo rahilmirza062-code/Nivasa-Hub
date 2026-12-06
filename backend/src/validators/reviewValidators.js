@@ -142,7 +142,8 @@ function validateReviewQuery(query = {}) {
   let status = 'all';
 
   if (query.page !== undefined) {
-    const p = parseInt(query.page, 10);
+    const rawPage = String(query.page).trim();
+    const p = /^\d+$/.test(rawPage) ? parseInt(rawPage, 10) : NaN;
     if (isNaN(p) || p <= 0) {
       errors.push('Page must be a positive integer.');
     } else {
@@ -151,7 +152,8 @@ function validateReviewQuery(query = {}) {
   }
 
   if (query.limit !== undefined) {
-    const l = parseInt(query.limit, 10);
+    const rawLimit = String(query.limit).trim();
+    const l = /^\d+$/.test(rawLimit) ? parseInt(rawLimit, 10) : NaN;
     if (isNaN(l) || l <= 0 || l > 100) {
       errors.push('Limit must be between 1 and 100.');
     } else {

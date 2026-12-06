@@ -156,7 +156,11 @@ async function uploadPropertyImages(propertyId, user, files = [], metadata = {})
     for (const saved of savedFiles) {
       await storageService.deletePropertyImageFile(saved.relativeUrl);
     }
-    throw new ImageServiceError(`Failed to save image file: ${saveErr.message}`, 500, 'STORAGE_WRITE_ERROR');
+    throw new ImageServiceError(
+      saveErr.statusCode === 503 ? saveErr.message : `Failed to save image file: ${saveErr.message}`,
+      saveErr.statusCode || 500,
+      saveErr.code || 'STORAGE_WRITE_ERROR'
+    );
   }
 
   // 4. Insert image records atomically inside a MySQL transaction

@@ -36,13 +36,17 @@ function getDbConfig() {
   }
 
   // Cloud MySQL SSL/TLS configuration
-  // Cloud providers (Aiven, TiDB, AWS RDS, Railway, PlanetScale) require SSL
+  // Cloud providers (TiDB Cloud Starter, Aiven, AWS RDS, Railway, PlanetScale) require TLS 1.2+
+  const isProduction = process.env.NODE_ENV === 'production';
   const isCloudHost = baseConfig.host && baseConfig.host !== 'localhost' && baseConfig.host !== '127.0.0.1';
-  const sslEnabled = process.env.DB_SSL === 'true' ||
-    (process.env.NODE_ENV === 'production' && isCloudHost);
+  const sslEnabled = process.env.DB_SSL === 'true' || (isProduction && isCloudHost);
+
+  const rejectUnauthorized = process.env.DB_SSL_REJECT_UNAUTHORIZED !== undefined
+    ? process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true'
+    : isProduction;
 
   const ssl = sslEnabled
-    ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' }
+    ? { minVersion: 'TLSv1.2', rejectUnauthorized }
     : undefined;
 
   return {
@@ -50,6 +54,8 @@ function getDbConfig() {
     ssl,
     waitForConnections: true,
     connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
+    maxIdle: Number(process.env.DB_MAX_IDLE) || 5,
+    idleTimeout: Number(process.env.DB_IDLE_TIMEOUT_MS) || 60000,
     queueLimit: 0,
     connectTimeout: 10000
   };

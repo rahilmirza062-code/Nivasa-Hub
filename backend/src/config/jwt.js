@@ -1,12 +1,27 @@
 require('./env');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'nivasa_hub_secure_jwt_secret_dev_2026_key';
+const DEV_FALLBACK_JWT_SECRET = 'nivasa_hub_secure_jwt_secret_dev_2026_key';
+const envJwtSecret = (process.env.JWT_SECRET || '').trim();
+
+if (process.env.NODE_ENV === 'production') {
+  const isPlaceholder =
+    !envJwtSecret ||
+    envJwtSecret === DEV_FALLBACK_JWT_SECRET ||
+    envJwtSecret.includes('dev_2026') ||
+    envJwtSecret.includes('replace_with_') ||
+    envJwtSecret.includes('your_jwt_secret') ||
+    envJwtSecret.length < 32;
+
+  if (isPlaceholder) {
+    throw new Error(
+      '[Security Error] JWT_SECRET must be explicitly set to a strong random secret (minimum 32 characters) in production.'
+    );
+  }
+}
+
+const JWT_SECRET = envJwtSecret || DEV_FALLBACK_JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 const COOKIE_NAME = process.env.COOKIE_NAME || 'nivasa_token';
-
-if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.includes('dev_2026'))) {
-  console.warn('[Security Warning] JWT_SECRET is using default development value in production environment!');
-}
 
 /**
  * Returns options for setting secure HTTP-only authentication cookie.

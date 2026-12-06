@@ -19,19 +19,22 @@ async function createAdmin() {
   const args = process.argv.slice(2);
   const fullName = args[0];
   const email = args[1]?.toLowerCase().trim();
-  const password = args[2];
+  const password = args[2] || process.env.ADMIN_BOOTSTRAP_PASSWORD || '';
+  if (process.env.ADMIN_BOOTSTRAP_PASSWORD) {
+    delete process.env.ADMIN_BOOTSTRAP_PASSWORD;
+  }
 
   if (!fullName || !email || !password) {
     console.error('❌ Error: Missing required arguments.');
     console.log('\nUsage:');
-    console.log('  node scripts/createAdmin.js "<Full Name>" "<Email>" "<Password>"');
-    console.log('Example:');
-    console.log('  node scripts/createAdmin.js "Campus Administrator" "admin@nivasahub.local" "AdminSecurePass!99"\n');
+    console.log('  node backend/scripts/createAdmin.js "<Full Name>" "<Email>" "<Password>"');
+    console.log('  Or pass password securely via ADMIN_BOOTSTRAP_PASSWORD environment variable:');
+    console.log('  node backend/scripts/createAdmin.js "<Full Name>" "<Email>"\n');
     process.exit(1);
   }
 
-  if (password.length < 5) {
-    console.error('❌ Error: Admin password must be at least 5 characters long for security.');
+  if (password.length < 8) {
+    console.error('❌ Error: Admin password must be at least 8 characters long for production security.');
     process.exit(1);
   }
 

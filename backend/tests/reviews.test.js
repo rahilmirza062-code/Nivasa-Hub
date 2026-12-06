@@ -408,12 +408,89 @@ test('Stage 7: Property Reviews & Ratings System Test Suite', async (suite) => {
     assert.equal(res.body.data.property.reviewsCount, 2);
   });
 
+  await suite.test('4.4 Pagination: first page (?page=1&limit=1) returns 1 review and accurate metadata', async () => {
+    const res = await request(app)
+      .get(`/api/reviews/property/${approvedProp1.id}?page=1&limit=1`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.length, 1);
+    assert.equal(res.body.pagination.total, 2);
+    assert.equal(res.body.pagination.page, 1);
+    assert.equal(res.body.pagination.limit, 1);
+    assert.equal(res.body.pagination.totalPages, 2);
+    assert.equal(res.body.pagination.hasPrevPage, false);
+    assert.equal(res.body.pagination.hasNextPage, true);
+  });
+
+  await suite.test('4.5 Pagination: second page (?page=2&limit=1) returns remaining distinct review', async () => {
+    const page1Res = await request(app)
+      .get(`/api/reviews/property/${approvedProp1.id}?page=1&limit=1`);
+    const page2Res = await request(app)
+      .get(`/api/reviews/property/${approvedProp1.id}?page=2&limit=1`);
+
+    assert.equal(page2Res.status, 200);
+    assert.equal(page2Res.body.success, true);
+    assert.equal(page2Res.body.data.length, 1);
+    assert.notEqual(page2Res.body.data[0].id, page1Res.body.data[0].id);
+    assert.equal(page2Res.body.pagination.page, 2);
+    assert.equal(page2Res.body.pagination.limit, 1);
+    assert.equal(page2Res.body.pagination.hasPrevPage, true);
+    assert.equal(page2Res.body.pagination.hasNextPage, false);
+  });
+
+  await suite.test('4.6 Pagination: custom limit (?page=1&limit=5) returns all matching reviews cleanly', async () => {
+    const res = await request(app)
+      .get(`/api/reviews/property/${approvedProp1.id}?page=1&limit=5`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.length, 2);
+    assert.equal(res.body.pagination.total, 2);
+    assert.equal(res.body.pagination.page, 1);
+    assert.equal(res.body.pagination.limit, 5);
+    assert.equal(res.body.pagination.totalPages, 1);
+  });
+
+  await suite.test('4.7 Pagination: property with zero reviews returns empty array and valid pagination', async () => {
+    const res = await request(app)
+      .get(`/api/reviews/property/${approvedProp2.id}?page=1&limit=5`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.deepEqual(res.body.data, []);
+    assert.equal(res.body.stats.reviewsCount, 0);
+    assert.equal(res.body.stats.averageRating, null);
+    assert.equal(res.body.pagination.total, 0);
+    assert.equal(res.body.pagination.totalPages, 1);
+  });
+
+  await suite.test('4.8 Validation: invalid page and limit values return 400 ValidationError', async () => {
+    const invalidQueries = [
+      'page=0&limit=5',
+      'page=-2&limit=5',
+      'page=abc&limit=5',
+      'page=1abc&limit=5',
+      'page=1&limit=0',
+      'page=1&limit=-3',
+      'page=1&limit=101',
+      'page=1&limit=5xyz'
+    ];
+    for (const qs of invalidQueries) {
+      const res = await request(app)
+        .get(`/api/reviews/property/${approvedProp1.id}?${qs}`);
+      assert.equal(res.status, 400, `Expected 400 for ?${qs}, got ${res.status}`);
+      assert.equal(res.body.success, false);
+      assert.equal(res.body.error, 'ValidationError');
+    }
+  });
+
   // ===========================================================================
   // SECTION 5: Student "My Reviews" Retrieval
   // ===========================================================================
   await suite.test('5.1 Student 1 can retrieve their own submitted reviews via GET /api/reviews/my', async () => {
     const res = await request(app)
-      .get('/api/reviews/my')
+      .get('/api/reviews/my?page=1&limit=5')
       .set('Authorization', `Bearer ${student1Token}`);
 
     assert.equal(res.status, 200);
@@ -422,6 +499,7 @@ test('Stage 7: Property Reviews & Ratings System Test Suite', async (suite) => {
     assert.equal(res.body.data.length, 1);
     assert.equal(res.body.data[0].id, review1Id);
     assert.equal(res.body.data[0].propertyTitle, 'Greenwood Scholar PG Residency');
+    assert.equal(res.body.pagination.limit, 5);
   });
 
   // ===========================================================================

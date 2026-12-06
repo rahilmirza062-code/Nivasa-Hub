@@ -212,6 +212,38 @@ test('Stage 12: Direct Property Image Upload System Test Suite', async (suite) =
 
     const deleteExternalResult = await storageService.deletePropertyImageFile('https://images.unsplash.com/photo-1234');
     assert.equal(deleteExternalResult, false);
+
+    const deleteUnconfiguredCloud = await storageService.deletePropertyImageFile(
+      'https://res.cloudinary.com/demo/image/upload/v123/nivasa_hub/properties/prop-1-abc.jpg'
+    );
+    assert.equal(deleteUnconfiguredCloud, false);
+  });
+
+  await suite.test('Unit: production refuses local disk fallback when Cloudinary is not configured', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevName = process.env.CLOUDINARY_CLOUD_NAME;
+    const prevKey = process.env.CLOUDINARY_API_KEY;
+    const prevSecret = process.env.CLOUDINARY_API_SECRET;
+    try {
+      delete process.env.CLOUDINARY_CLOUD_NAME;
+      delete process.env.CLOUDINARY_API_KEY;
+      delete process.env.CLOUDINARY_API_SECRET;
+      assert.equal(storageService.isCloudinaryConfigured(), false);
+
+      process.env.NODE_ENV = 'production';
+      await assert.rejects(
+        async () => {
+          await storageService.savePropertyImageFile(VALID_JPEG_BUFFER, 1, 'jpg');
+        },
+        (err) => err.statusCode === 503 && err.code === 'CLOUD_STORAGE_NOT_CONFIGURED'
+      );
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      if (prevName !== undefined) process.env.CLOUDINARY_CLOUD_NAME = prevName;
+      if (prevKey !== undefined) process.env.CLOUDINARY_API_KEY = prevKey;
+      if (prevSecret !== undefined) process.env.CLOUDINARY_API_SECRET = prevSecret;
+    }
   });
 
   // ---------------------------------------------------------------------------

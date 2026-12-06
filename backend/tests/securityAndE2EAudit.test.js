@@ -503,5 +503,12 @@ test('Step 4.0: Comprehensive Security Audit & End-to-End Verification Suite', a
       .set('Origin', 'http://malicious-site.example.com')
       .set('Access-Control-Request-Method', 'POST');
     assert.notEqual(disallowedCors.headers['access-control-allow-origin'], 'http://malicious-site.example.com');
+
+    // 9.6 Arbitrary unconfigured Netlify domain is NOT granted credentialed CORS access
+    const untrustedNetlifyCors = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://untrusted-site.netlify.app')
+      .set('Access-Control-Request-Method', 'POST');
+    assert.equal(untrustedNetlifyCors.headers['access-control-allow-origin'], undefined);
   });
 });

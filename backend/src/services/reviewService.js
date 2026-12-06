@@ -199,7 +199,7 @@ async function getPropertyReviews(propertyId, { page = 1, limit = 20 } = {}) {
       'SELECT COUNT(*) AS total FROM reviews WHERE property_id = ? AND is_moderated = 0',
       [propertyId]
     );
-    const total = countRows[0]?.total || 0;
+    const total = Number(countRows[0]?.total || 0);
 
     // 3. Overall rating stats
     const [statsRows] = await pool.execute(
@@ -220,11 +220,11 @@ async function getPropertyReviews(propertyId, { page = 1, limit = 20 } = {}) {
 
     const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     distRows.forEach(row => {
-      distribution[row.rating] = row.count;
+      distribution[row.rating] = Number(row.count || 0);
     });
 
-    // 5. Query paginated reviews
-    const [reviewRows] = await pool.execute(
+    // 5. Query paginated reviews (use pool.query for TiDB-compatible LIMIT/OFFSET bindings)
+    const [reviewRows] = await pool.query(
       `SELECT r.id, r.property_id, r.user_id, r.rating, r.comment, r.created_at,
               u.full_name AS reviewer_name, u.role AS reviewer_role,
               stp.user_type, stp.department,
@@ -237,7 +237,7 @@ async function getPropertyReviews(propertyId, { page = 1, limit = 20 } = {}) {
        JOIN users u ON r.user_id = u.id
        LEFT JOIN student_teacher_profiles stp ON stp.user_id = u.id
        WHERE r.property_id = ? AND r.is_moderated = 0
-       ORDER BY r.created_at DESC
+       ORDER BY r.created_at DESC, r.id DESC
        LIMIT ? OFFSET ?`,
       [propertyId, safeLimit, offset]
     );
@@ -293,9 +293,10 @@ async function getUserReviews(userId, { page = 1, limit = 20 } = {}) {
       'SELECT COUNT(*) AS total FROM reviews WHERE user_id = ?',
       [userId]
     );
-    const total = countRows[0]?.total || 0;
+    const total = Number(countRows[0]?.total || 0);
 
-    const [rows] = await pool.execute(
+    // Use pool.query for TiDB-compatible LIMIT/OFFSET integer bindings
+    const [rows] = await pool.query(
       `SELECT r.id, r.property_id, r.rating, r.comment, r.is_moderated, r.created_at, r.updated_at,
               p.title AS property_title, p.city AS property_city, p.property_type,
               (
@@ -308,7 +309,7 @@ async function getUserReviews(userId, { page = 1, limit = 20 } = {}) {
        FROM reviews r
        JOIN properties p ON r.property_id = p.id
        WHERE r.user_id = ?
-       ORDER BY r.created_at DESC
+       ORDER BY r.created_at DESC, r.id DESC
        LIMIT ? OFFSET ?`,
       [userId, safeLimit, offset]
     );
