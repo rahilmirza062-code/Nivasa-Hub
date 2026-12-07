@@ -1824,6 +1824,194 @@ select.form-control option {
   display: flex;
   align-items: center;
   gap: 10px;
+  animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* =============================================================================
+   UI Animation Polish & Micro-Interactions (GPU-friendly + Reduced Motion Safe)
+   ============================================================================= */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes imageReveal {
+  from {
+    opacity: 0.65;
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes badgePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.view-enter {
+  animation: viewEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tactile button feedback */
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Navbar animated underline & brand hover lift */
+.brand-icon {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+
+.brand-link:hover .brand-icon {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--teal-500);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link:hover::after,
+.nav-link.active-link::after {
+  transform: scaleX(1);
+}
+
+/* Hero ambient radial backdrop & CTA entrance */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(820px, 95vw);
+  height: 380px;
+  background: radial-gradient(circle, rgba(15, 173, 159, 0.12) 0%, rgba(15, 173, 159, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero .container {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-content > div:last-child {
+  animation: fadeInUp 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Role & Step cards staggered entrance & icon polish */
+.role-card {
+  animation: cardEntrance 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.roles-grid .role-card:nth-child(1) { animation-delay: 0.05s; }
+.roles-grid .role-card:nth-child(2) { animation-delay: 0.12s; }
+.roles-grid .role-card:nth-child(3) { animation-delay: 0.19s; }
+
+.role-icon-box,
+.step-icon-wrap {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+}
+
+.role-card:hover .role-icon-box,
+.step-card:hover .step-icon-wrap {
+  transform: translateY(-2px) scale(1.06);
+}
+
+/* Stagger property cards smoothly up to 12-item grids */
+.properties-grid .property-card:nth-child(5) { animation-delay: 0.20s; }
+.properties-grid .property-card:nth-child(6) { animation-delay: 0.24s; }
+.properties-grid .property-card:nth-child(7) { animation-delay: 0.28s; }
+.properties-grid .property-card:nth-child(8) { animation-delay: 0.32s; }
+.properties-grid .property-card:nth-child(9) { animation-delay: 0.36s; }
+.properties-grid .property-card:nth-child(10) { animation-delay: 0.40s; }
+.properties-grid .property-card:nth-child(11) { animation-delay: 0.44s; }
+.properties-grid .property-card:nth-child(12) { animation-delay: 0.48s; }
+
+.favorite-btn:active {
+  transform: scale(0.92);
+}
+
+.favorite-btn.saved svg {
+  animation: badgePop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Auth feedback alerts & interactive role buttons */
+.auth-alert-error,
+.auth-alert-success {
+  animation: fadeInDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.role-choice-btn:active {
+  transform: scale(0.98);
+}
+
+/* Modal gallery & close button polish */
+.modal-close {
+  transition: color var(--transition-fast), background-color var(--transition-fast), transform 0.2s ease;
+}
+
+.modal-close:hover {
+  background-color: #f1f5f9;
+  transform: rotate(90deg);
+}
+
+.modal-gallery-image {
+  animation: imageReveal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dashboard KPI cards, tables & workspace sidebar transitions */
+.saas-stat-card {
+  animation: cardEntrance 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.saas-stats-grid .saas-stat-card:nth-child(1) { animation-delay: 0.03s; }
+.saas-stats-grid .saas-stat-card:nth-child(2) { animation-delay: 0.08s; }
+.saas-stats-grid .saas-stat-card:nth-child(3) { animation-delay: 0.13s; }
+.saas-stats-grid .saas-stat-card:nth-child(4) { animation-delay: 0.18s; }
+
+.saas-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+}
+
+.saas-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.workspace-sidebar {
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.workspace-sidebar-overlay {
   animation: fadeIn 0.2s ease;
 }
 
@@ -1841,7 +2029,20 @@ select.form-control option {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .property-card:hover, .role-card:hover, .step-card:hover, .btn:hover, .recent-card:hover {
+  .property-card:hover,
+  .role-card:hover,
+  .step-card:hover,
+  .btn:hover,
+  .btn:active,
+  .recent-card:hover,
+  .saas-stat-card:hover,
+  .saas-card-interactive:hover,
+  .brand-link:hover .brand-icon,
+  .role-card:hover .role-icon-box,
+  .step-card:hover .step-icon-wrap,
+  .modal-close:hover,
+  .favorite-btn:hover,
+  .favorite-btn:active {
     transform: none !important;
   }
   .property-card:hover .property-image {

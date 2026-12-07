@@ -391,6 +391,7 @@ export default function App() {
       )}
 
       <main style={{ flex: 1, minHeight: isWorkspaceView ? '100vh' : 'auto' }}>
+        <div key={currentView} className="view-enter" style={{ minHeight: isWorkspaceView ? '100vh' : 'auto' }}>
         {/* View 1: Login View */}
         {currentView === 'login' && (
           <LoginPage onNavigate={handleNavigate} />
@@ -537,6 +538,7 @@ export default function App() {
             <HowItWorks />
           </>
         )}
+        </div>
       </main>
 
       {/* Footer – Hidden in operational workspaces */}

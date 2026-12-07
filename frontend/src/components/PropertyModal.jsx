@@ -377,8 +377,10 @@ export default function PropertyModal({ property, onClose, onNavigate }) {
                 position: 'relative'
               }}>
                 <img
+                  key={activeImageIndex}
                   src={getImageUrl(activeImage.imageUrl)}
                   alt={activeImage.caption || data.title}
+                  className="modal-gallery-image"
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   onError={(e) => {
                     e.currentTarget.onerror = null;

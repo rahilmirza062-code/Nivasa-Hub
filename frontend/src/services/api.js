@@ -1,10 +1,93 @@
 /**
- * API Service for Nivasa Hub
- * Connects to the Express backend REST API with credentialed HTTP-only cookies
+ * Normalizes VITE_API_BASE_URL across local dev and production (Netlify -> Render).
+ * - Falls back to '/api' for local Vite dev proxy.
+ * - Strips trailing slashes.
+ * - If a full http(s) origin is provided without a path (e.g. https://app.onrender.com),
+ *   automatically appends '/api' so REST routes do not 404.
  */
+export function normalizeApiBaseUrl(rawUrl) {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!trimmed) return '/api';
 
-const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api';
-const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
+  const clean = trimmed.replace(/\/+$/, '');
+  if (!clean) return '/api';
+
+  if (/^https?:\/\//i.test(clean)) {
+    try {
+      const parsed = new URL(clean);
+      const cleanPath = parsed.pathname.replace(/\/+$/, '');
+      if (!cleanPath || cleanPath === '/') {
+        return `${parsed.origin}/api`;
+      }
+      return `${parsed.origin}${cleanPath}`;
+    } catch (_) {
+      return clean;
+    }
+  }
+
+  return clean.startsWith('/') ? clean : `/${clean}`;
+}
+
+const rawBaseUrl =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || '/api';
+const API_BASE_URL = normalizeApiBaseUrl(rawBaseUrl);
+
+/**
+ * Builds the final request URL cleanly without double slashes or duplicate /api/api prefixes.
+ */
+export function buildApiUrl(endpoint, baseUrl = API_BASE_URL) {
+  const normalizedBase = normalizeApiBaseUrl(baseUrl);
+  let cleanEndpoint = endpoint && !endpoint.startsWith('/') ? `/${endpoint}` : (endpoint || '');
+  if (normalizedBase.endsWith('/api') && (cleanEndpoint === '/api' || cleanEndpoint.startsWith('/api/'))) {
+    cleanEndpoint = cleanEndpoint.slice(4);
+  }
+  return `${normalizedBase}${cleanEndpoint}`;
+}
+
+function getStatusErrorMessage(status) {
+  switch (status) {
+    case 400:
+    case 422:
+      return 'Submitted data failed validation. Please review your input and try again.';
+    case 401:
+      return 'Authentication required or session expired. Please sign in again.';
+    case 403:
+      return 'You do not have permission to perform this action.';
+    case 404:
+      return 'Requested API endpoint or resource was not found.';
+    case 429:
+      return 'Too many requests sent in a short time. Please wait a moment and try again.';
+    case 500:
+    case 502:
+    case 503:
+    case 504:
+      return 'Unable to connect to backend server. The server may be waking up or restarting — please try again shortly.';
+    default:
+      return `Request failed with status ${status}.`;
+  }
+}
+
+function looksLikeHtmlDocument(contentType, bodyText) {
+  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {
+    return true;
+  }
+  const head = (bodyText || '').trimStart().slice(0, 64).toLowerCase();
+  return head.startsWith('<!doctype html') || head.startsWith('<html');
+}
+
+function buildHtmlFallbackMessage(url, status, baseUrl = API_BASE_URL) {
+  const isHostedNonLocal =
+    typeof window !== 'undefined' &&
+    window.location &&
+    window.location.hostname &&
+    !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
+  if (baseUrl === '/api' && isHostedNonLocal) {
+    return `API request to ${url} received an HTML page (HTTP ${status}) instead of JSON. Set VITE_API_BASE_URL to your deployed backend URL (ending in /api) in Netlify Environment Variables and trigger a fresh build.`;
+  }
+
+  return `Server returned an unexpected HTML response (HTTP ${status}) from ${url} instead of JSON. Verify VITE_API_BASE_URL points to the backend API and that the backend service is running.`;
+}
 
 /**
  * Resolves property image URLs safely across both development and production.
@@ -35,6 +118,101 @@ export function getImageUrl(url) {
 export { API_BASE_URL };
 
 /**
+ * Parses a Fetch Response safely without throwing on empty bodies or HTML error/fallback pages.
+ */
+export async function parseApiResponse(response, url, baseUrl = API_BASE_URL) {
+  const contentType = (response.headers?.get('content-type') || '').toLowerCase();
+
+  if (response.status === 204 || response.status === 205) {
+    return {
+      success: response.ok,
+      status: response.status,
+      data: null
+    };
+  }
+
+  const rawText = await response.text().catch(() => '');
+  const trimmedText = rawText.trim();
+  const isHtml = looksLikeHtmlDocument(contentType, trimmedText);
+
+  let data = null;
+  let jsonParseFailed = false;
+
+  if (trimmedText && !isHtml) {
+    const expectsJson =
+      contentType.includes('application/json') ||
+      contentType.includes('+json') ||
+      trimmedText.startsWith('{') ||
+      trimmedText.startsWith('[');
+
+    if (expectsJson) {
+      try {
+        data = JSON.parse(trimmedText);
+      } catch (_) {
+        jsonParseFailed = true;
+      }
+    }
+  }
+
+  if (!response.ok) {
+    let errorMessage = data?.message || data?.error;
+    if (!errorMessage) {
+      errorMessage = isHtml
+        ? buildHtmlFallbackMessage(url, response.status, baseUrl)
+        : getStatusErrorMessage(response.status);
+    }
+
+    const errorsList = Array.isArray(data?.errors) && data.errors.length > 0
+      ? data.errors
+      : [errorMessage];
+
+    return {
+      success: false,
+      status: response.status,
+      error: data?.error || (isHtml ? 'InvalidHtmlResponse' : 'RequestError'),
+      message: errorMessage,
+      errors: errorsList
+    };
+  }
+
+  if (isHtml) {
+    const htmlMsg = buildHtmlFallbackMessage(url, response.status, baseUrl);
+    return {
+      success: false,
+      status: response.status,
+      error: 'InvalidHtmlResponse',
+      message: htmlMsg,
+      errors: [htmlMsg]
+    };
+  }
+
+  if (!trimmedText) {
+    return {
+      success: true,
+      status: response.status,
+      data: null
+    };
+  }
+
+  if (jsonParseFailed || data === null) {
+    const invalidMsg = `Received an invalid non-JSON response (HTTP ${response.status}) from ${url}.`;
+    return {
+      success: false,
+      status: response.status,
+      error: 'InvalidResponse',
+      message: invalidMsg,
+      errors: [invalidMsg]
+    };
+  }
+
+  return {
+    success: true,
+    status: response.status,
+    ...data
+  };
+}
+
+/**
  * Standard fetch wrapper that handles credentials, authorization headers, and error envelopes
  */
 async function apiRequest(endpoint, options = {}) {
@@ -58,62 +236,20 @@ async function apiRequest(endpoint, options = {}) {
     credentials: 'include'
   };
 
-  const cleanEndpoint = endpoint && !endpoint.startsWith('/') ? `/${endpoint}` : (endpoint || '');
-  const url = `${API_BASE_URL}${cleanEndpoint}`;
+  const url = buildApiUrl(endpoint, API_BASE_URL);
 
   try {
     const response = await fetch(url, config);
-    const contentType = response.headers.get('content-type') || '';
-    const isJson = contentType.includes('application/json');
-    const data = isJson ? await response.json().catch(() => null) : null;
-
-    if (!response.ok) {
-      let errorMessage = data?.message || data?.error;
-      if (!errorMessage) {
-        if (response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504) {
-          errorMessage = 'Unable to connect to backend server. Please verify the API server is running and database is connected.';
-        } else {
-          errorMessage = `Request failed with status ${response.status}`;
-        }
-      }
-
-      const errorsList = Array.isArray(data?.errors) && data.errors.length > 0
-        ? data.errors
-        : [errorMessage];
-
-      return {
-        success: false,
-        status: response.status,
-        error: data?.error || 'RequestError',
-        message: errorMessage,
-        errors: errorsList
-      };
-    }
-
-    if (!isJson || data === null) {
-      return {
-        success: false,
-        status: response.status,
-        error: 'InvalidResponse',
-        message: 'Received invalid non-JSON response from server.',
-        errors: ['Received invalid non-JSON response from server.']
-      };
-    }
-
-    return {
-      success: true,
-      status: response.status,
-      ...data
-    };
+    return await parseApiResponse(response, url, API_BASE_URL);
   } catch (error) {
     const isFetchFail = error?.name === 'TypeError' ||
       (error?.message && (error.message.toLowerCase().includes('fetch') || error.message.toLowerCase().includes('networkerror')));
 
     const networkMsg = isFetchFail
       ? (error?.message && error.message !== 'Failed to fetch'
-          ? `Network error (${error.message}). Please verify the backend API server is running.`
-          : 'Unable to connect to backend server. Please verify the backend API server is running.')
-      : (error?.message || 'Unable to connect to backend server');
+          ? `Network error (${error.message}). Please verify the backend API server is running and CORS allows this origin.`
+          : 'Unable to connect to backend server. Please verify the backend API server is running and CORS allows this origin.')
+      : (error?.message || 'Unable to connect to backend server.');
 
     return {
       success: false,

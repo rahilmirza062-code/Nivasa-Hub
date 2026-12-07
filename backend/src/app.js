@@ -105,6 +105,20 @@ app.use(
   })
 );
 
+// Root Service Info (ensures Render root URL returns clean JSON instead of 404)
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    success: true,
+    service: 'nivasa-hub-backend',
+    status: 'ok',
+    message: 'Nivasa Hub API is running. Use /api or /api/health.',
+    endpoints: {
+      api: '/api',
+      health: '/api/health'
+    }
+  });
+});
+
 // API Routes
 app.use('/api', apiRoutes);
 
