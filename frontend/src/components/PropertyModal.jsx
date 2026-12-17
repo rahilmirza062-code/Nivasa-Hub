@@ -316,7 +316,19 @@ export default function PropertyModal({ property, onClose, onNavigate }) {
         <div className="modal-header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-              {/^\[DEMO\]/i.test(data.title || '') ? (
+              {data.status === 'pending' ? (
+                <span className="badge badge-demo">
+                  ⏳ Pending Admin Review
+                </span>
+              ) : data.status === 'rejected' ? (
+                <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.14)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.35)' }}>
+                  ✕ Rejected
+                </span>
+              ) : data.status === 'unavailable' ? (
+                <span className="badge badge-navy">
+                  ⏸ Unavailable
+                </span>
+              ) : /^\[DEMO\]/i.test(data.title || '') ? (
                 <span className="badge badge-demo">
                   Sample Demo Listing
                 </span>
@@ -523,24 +535,59 @@ export default function PropertyModal({ property, onClose, onNavigate }) {
             )}
           </div>
 
-          {/* Accommodation Specifications */}
+          {/* Accommodation Specifications (Honest Schema Fields + Fallback) */}
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
             gap: '12px',
             marginBottom: '20px',
-            fontSize: '0.88rem'
+            fontSize: '0.88rem',
+            padding: '14px 16px',
+            borderRadius: 'var(--radius-md)',
+            background: 'rgba(255, 255, 255, 0.02)',
+            border: '1px solid var(--border-subtle)'
           }}>
             <div>
-              <span style={{ color: 'var(--text-muted)' }}>Target Tenants: </span>
+              <span style={{ color: 'var(--text-muted)' }}>Suitable For: </span>
               <strong>{tenantLabel}</strong>
             </div>
-            {data.availableFrom && (
-              <div>
-                <span style={{ color: 'var(--text-muted)' }}>Available Move-in: </span>
-                <strong>{data.availableFrom.substring(0, 10)}</strong>
-              </div>
-            )}
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Sharing / Room Type: </span>
+              <strong>{typeLabel}</strong>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Available Move-in: </span>
+              <strong>{data.availableFrom ? String(data.availableFrom).substring(0, 10) : 'Not specified'}</strong>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Bedrooms / Bathrooms: </span>
+              <strong>{data.bedrooms || data.bathrooms ? `${data.bedrooms || 'Not specified'} / ${data.bathrooms || 'Not specified'}` : 'Not specified'}</strong>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Food Availability: </span>
+              <strong>
+                {data.foodAvailable !== undefined
+                  ? (data.foodAvailable ? 'Available' : 'Not included')
+                  : (/(meal|food|tiffin|mess)/i.test(`${data.description || ''} ${data.rulesAndRestrictions || ''}`)
+                      ? 'Meals / Food mentioned'
+                      : 'Not specified')}
+              </strong>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Gender Preference: </span>
+              <strong>{data.genderPreference || 'Not specified'}</strong>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Listing Status: </span>
+              <strong style={{ textTransform: 'capitalize' }}>{data.status || 'approved'}</strong>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Listed / Updated: </span>
+              <strong>
+                {data.createdAt ? new Date(data.createdAt).toLocaleDateString('en-IN') : 'Not specified'}
+                {data.updatedAt ? ` / ${new Date(data.updatedAt).toLocaleDateString('en-IN')}` : ''}
+              </strong>
+            </div>
           </div>
 
           {/* Overview & Description */}
@@ -549,27 +596,25 @@ export default function PropertyModal({ property, onClose, onNavigate }) {
               Accommodation Overview
             </h4>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: 1.65, whiteSpace: 'pre-line' }}>
-              {data.description || 'No detailed overview provided.'}
+              {data.description || 'Not specified'}
             </p>
           </div>
 
-          {/* House Rules & Restrictions */}
-          {data.rulesAndRestrictions && (
-            <div style={{
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid var(--border-medium)',
-              borderRadius: 'var(--radius-md)',
-              padding: '16px 20px',
-              marginBottom: '22px'
-            }}>
-              <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--amber-400)', marginBottom: '6px' }}>
-                📋 House Rules & Living Guidelines
-              </h4>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                {data.rulesAndRestrictions}
-              </p>
-            </div>
-          )}
+          {/* House Rules & Facilities */}
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.02)',
+            border: '1px solid var(--border-medium)',
+            borderRadius: 'var(--radius-md)',
+            padding: '16px 20px',
+            marginBottom: '22px'
+          }}>
+            <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--amber-400)', marginBottom: '6px' }}>
+              📋 Facilities, Amenities & House Rules
+            </h4>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+              {data.rulesAndRestrictions || 'Not specified'}
+            </p>
+          </div>
 
           {/* Host Contact Information (Public) */}
           {data.owner && (

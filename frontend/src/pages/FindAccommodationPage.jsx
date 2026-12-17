@@ -34,11 +34,15 @@ export default function FindAccommodationPage({
   // Filters state
   const [searchQuery, setSearchQuery] = useState('');
   const [propertyType, setPropertyType] = useState('all');
+  const [minRent, setMinRent] = useState('');
   const [maxRent, setMaxRent] = useState('any');
+  const [maxDeposit, setMaxDeposit] = useState('any');
   const [furnishing, setFurnishing] = useState('all');
   const [targetTenant, setTargetTenant] = useState('any');
+  const [availableFrom, setAvailableFrom] = useState('');
   const [sortOption, setSortOption] = useState('newest');
   const [currentPage, setCurrentPage] = useState(1);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const loadProperties = useCallback(async (page = 1) => {
     setIsLoading(true);
@@ -51,9 +55,12 @@ export default function FindAccommodationPage({
       };
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (propertyType !== 'all') params.property_type = propertyType;
+      if (minRent !== '' && !isNaN(Number(minRent))) params.min_rent = Number(minRent);
       if (maxRent !== 'any') params.max_rent = maxRent;
+      if (maxDeposit !== 'any') params.max_deposit = maxDeposit;
       if (furnishing !== 'all') params.furnishing = furnishing;
       if (targetTenant !== 'any') params.target_tenant = targetTenant;
+      if (availableFrom) params.available_from = availableFrom;
 
       const res = await fetchPublicProperties(params);
       const list = Array.isArray(res.data)
@@ -77,7 +84,7 @@ export default function FindAccommodationPage({
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, propertyType, maxRent, furnishing, targetTenant, sortOption]);
+  }, [searchQuery, propertyType, minRent, maxRent, maxDeposit, furnishing, targetTenant, availableFrom, sortOption]);
 
   useEffect(() => {
     loadProperties(currentPage);
@@ -86,14 +93,26 @@ export default function FindAccommodationPage({
   const handleResetFilters = () => {
     setSearchQuery('');
     setPropertyType('all');
+    setMinRent('');
     setMaxRent('any');
+    setMaxDeposit('any');
     setFurnishing('all');
     setTargetTenant('any');
+    setAvailableFrom('');
     setSortOption('newest');
     setCurrentPage(1);
   };
 
-  const hasActiveFilters = searchQuery || propertyType !== 'all' || maxRent !== 'any' || furnishing !== 'all' || targetTenant !== 'any';
+  const hasActiveFilters = Boolean(
+    searchQuery ||
+    propertyType !== 'all' ||
+    minRent !== '' ||
+    maxRent !== 'any' ||
+    maxDeposit !== 'any' ||
+    furnishing !== 'all' ||
+    targetTenant !== 'any' ||
+    availableFrom !== ''
+  );
 
   return (
     <div style={{ background: '#F7F9FC', minHeight: 'calc(100vh - 80px)', padding: '40px 0 60px' }}>
@@ -145,105 +164,176 @@ export default function FindAccommodationPage({
           </div>
         </div>
 
-        {/* Search & Filter Bar Card */}
+        {/* Search & Filter Bar Card (Compact drawer on mobile) */}
         <div className="saas-card" style={{ marginBottom: '28px', padding: '24px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px', alignItems: 'flex-end' }}>
-            <div style={{ gridColumn: 'span 2' }}>
-              <label htmlFor="search-landmark-input" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-                Campus / Landmark / Location
-              </label>
-              <input
-                id="search-landmark-input"
-                type="text"
-                className="form-control"
-                placeholder="e.g. Near University Main Gate, Law College Road, Shivaji Nagar..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && loadProperties(1)}
-              />
-            </div>
+          <div className="mobile-filter-toggle-row">
+            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
+              Filters {hasActiveFilters ? '• Active' : ''}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowMobileFilters(prev => !prev)}
+              aria-expanded={showMobileFilters}
+            >
+              {showMobileFilters ? 'Hide Filters ▲' : 'Show Filters ▼'}
+            </button>
+          </div>
 
-            <div>
-              <label htmlFor="find-prop-type-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-                Property Type
-              </label>
-              <select
-                id="find-prop-type-select"
-                className="form-control"
-                value={propertyType}
-                onChange={(e) => {
-                  setPropertyType(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="all">All Types</option>
-                <option value="single_room">Single Room</option>
-                <option value="shared_room">Shared Room</option>
-                <option value="flat">Independent Flat</option>
-                <option value="pg_hostel">PG Hostel</option>
-              </select>
-            </div>
+          <div style={{ marginBottom: '12px' }}>
+            <label htmlFor="search-landmark-input" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+              Campus / Landmark / Location
+            </label>
+            <input
+              id="search-landmark-input"
+              type="text"
+              className="form-control"
+              placeholder="e.g. Near University Main Gate, Law College Road, DTU..."
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+              onKeyDown={(e) => e.key === 'Enter' && loadProperties(1)}
+            />
+          </div>
 
-            <div>
-              <label htmlFor="find-budget-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-                Max Rent Budget
-              </label>
-              <select
-                id="find-budget-select"
-                className="form-control"
-                value={maxRent}
-                onChange={(e) => {
-                  setMaxRent(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="any">Any Budget</option>
-                <option value="4000">Up to ₹4,000</option>
-                <option value="6000">Up to ₹6,000</option>
-                <option value="8000">Up to ₹8,000</option>
-                <option value="12000">Up to ₹12,000</option>
-                <option value="18000">Up to ₹18,000</option>
-                <option value="25000">Up to ₹25,000</option>
-              </select>
-            </div>
+          <div className={`filter-panel-collapsible ${showMobileFilters ? '' : 'is-collapsed'}`}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '14px', alignItems: 'flex-end' }}>
+              <div>
+                <label htmlFor="find-prop-type-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  Property Type
+                </label>
+                <select
+                  id="find-prop-type-select"
+                  className="form-control"
+                  value={propertyType}
+                  onChange={(e) => {
+                    setPropertyType(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="all">All Types</option>
+                  <option value="single_room">Single Room</option>
+                  <option value="shared_room">Shared Room</option>
+                  <option value="flat">Independent Flat</option>
+                  <option value="pg_hostel">PG Hostel</option>
+                </select>
+              </div>
 
-            <div>
-              <label htmlFor="find-furnishing-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-                Furnishing
-              </label>
-              <select
-                id="find-furnishing-select"
-                className="form-control"
-                value={furnishing}
-                onChange={(e) => {
-                  setFurnishing(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="all">All Furnishing</option>
-                <option value="fully_furnished">Fully Furnished</option>
-                <option value="semi_furnished">Semi-Furnished</option>
-                <option value="unfurnished">Unfurnished</option>
-              </select>
-            </div>
+              <div>
+                <label htmlFor="find-min-rent-input" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  Min Rent (₹)
+                </label>
+                <input
+                  id="find-min-rent-input"
+                  type="number"
+                  min="0"
+                  className="form-control"
+                  placeholder="e.g. 4000"
+                  value={minRent}
+                  onChange={(e) => {
+                    setMinRent(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
 
-            <div>
-              <label htmlFor="find-tenant-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-                Tenant Preference
-              </label>
-              <select
-                id="find-tenant-select"
-                className="form-control"
-                value={targetTenant}
-                onChange={(e) => {
-                  setTargetTenant(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="any">Any Tenant</option>
-                <option value="student_only">Students Only</option>
-                <option value="teacher_only">Faculty Only</option>
-              </select>
+              <div>
+                <label htmlFor="find-budget-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  Max Rent Budget
+                </label>
+                <select
+                  id="find-budget-select"
+                  className="form-control"
+                  value={maxRent}
+                  onChange={(e) => {
+                    setMaxRent(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="any">Any Budget</option>
+                  <option value="4000">Up to ₹4,000</option>
+                  <option value="6000">Up to ₹6,000</option>
+                  <option value="8000">Up to ₹8,000</option>
+                  <option value="12000">Up to ₹12,000</option>
+                  <option value="18000">Up to ₹18,000</option>
+                  <option value="25000">Up to ₹25,000</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="find-deposit-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  Max Security Deposit
+                </label>
+                <select
+                  id="find-deposit-select"
+                  className="form-control"
+                  value={maxDeposit}
+                  onChange={(e) => {
+                    setMaxDeposit(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="any">Any Deposit</option>
+                  <option value="0">Zero Deposit</option>
+                  <option value="10000">Up to ₹10,000</option>
+                  <option value="20000">Up to ₹20,000</option>
+                  <option value="50000">Up to ₹50,000</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="find-furnishing-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  Furnishing
+                </label>
+                <select
+                  id="find-furnishing-select"
+                  className="form-control"
+                  value={furnishing}
+                  onChange={(e) => {
+                    setFurnishing(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="all">All Furnishing</option>
+                  <option value="fully_furnished">Fully Furnished</option>
+                  <option value="semi_furnished">Semi-Furnished</option>
+                  <option value="unfurnished">Unfurnished</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="find-tenant-select" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  Suitable For
+                </label>
+                <select
+                  id="find-tenant-select"
+                  className="form-control"
+                  value={targetTenant}
+                  onChange={(e) => {
+                    setTargetTenant(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="any">Students & Teachers</option>
+                  <option value="student_only">Students Only</option>
+                  <option value="teacher_only">Teachers / Faculty Only</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="find-available-date" className="form-label" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                  Available By
+                </label>
+                <input
+                  id="find-available-date"
+                  type="date"
+                  className="form-control"
+                  value={availableFrom}
+                  onChange={(e) => {
+                    setAvailableFrom(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
             </div>
           </div>
 

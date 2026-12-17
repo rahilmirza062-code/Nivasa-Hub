@@ -360,7 +360,7 @@ export default function App() {
   // Render role-specific dashboard based on authenticated user
   const renderDashboard = () => {
     if (user?.role === 'room_owner') {
-      return <OwnerDashboard onNavigate={handleNavigate} />;
+      return <OwnerDashboard onNavigate={handleNavigate} onSelectProperty={handleSelectProperty} />;
     }
     if (user?.role === 'admin') {
       return <AdminDashboard onNavigate={handleNavigate} />;
@@ -429,7 +429,7 @@ export default function App() {
         {/* View 5b: Protected Owner Dashboard (Role-Restricted) */}
         {currentView === 'owner-dashboard' && (
           <ProtectedRoute allowedRoles={['room_owner']} onNavigate={handleNavigate}>
-            <OwnerDashboard onNavigate={handleNavigate} />
+            <OwnerDashboard onNavigate={handleNavigate} onSelectProperty={handleSelectProperty} />
           </ProtectedRoute>
         )}
 

@@ -40,7 +40,8 @@ export default function PropertyFormModal({
   isOpen,
   onClose,
   propertyToEdit = null,
-  onSuccess
+  onSuccess,
+  onPropertySaved
 }) {
   const isEditing = Boolean(propertyToEdit);
 
@@ -407,7 +408,8 @@ export default function PropertyFormModal({
 
         setSuccessMessage(imageUploadWarning ? `${msg} Note: ${imageUploadWarning}` : msg);
         setTimeout(() => {
-          onSuccess(savedProp);
+          const cb = onSuccess || onPropertySaved;
+          if (typeof cb === 'function') cb(savedProp);
           onClose();
         }, imageUploadWarning ? 2500 : 1200);
       } else {

@@ -34,7 +34,7 @@ const STATUS_BADGE_MAP = {
   unavailable: { label: '⏸ Unavailable', className: 'badge badge-neutral' }
 };
 
-export default function OwnerDashboard({ onNavigate }) {
+export default function OwnerDashboard({ onNavigate, onSelectProperty }) {
   const { user, updateProfile } = useAuth();
 
   // Active workspace tab: 'overview' | 'properties' | 'add-property' | 'photos' | 'enquiries' | 'reviews' | 'profile'
@@ -50,6 +50,7 @@ export default function OwnerDashboard({ onNavigate }) {
   const [properties, setProperties] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [propertyFilter, setPropertyFilter] = useState('all');
+  const [ownerSearchQuery, setOwnerSearchQuery] = useState('');
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
 
   // Modals state
@@ -320,10 +321,17 @@ export default function OwnerDashboard({ onNavigate }) {
   const pendingEnquiriesCount = enquiries.filter(e => e.status === 'pending').length;
   const approvedListingsCount = properties.filter(p => p.status === 'approved').length;
   const pendingListingsCount = properties.filter(p => p.status === 'pending').length;
+  const rejectedListingsCount = properties.filter(p => p.status === 'rejected').length;
+  const unavailableListingsCount = properties.filter(p => p.status === 'unavailable').length;
 
   const filteredProperties = properties.filter(p => {
-    if (propertyFilter === 'all') return true;
-    return p.status === propertyFilter;
+    const matchesStatus = propertyFilter === 'all' || p.status === propertyFilter;
+    if (!matchesStatus) return false;
+    const q = ownerSearchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return [p.title, p.address, p.city, p.state, p.collegeName]
+      .filter(Boolean)
+      .some(val => String(val).toLowerCase().includes(q));
   });
 
   // Sidebar navigation configuration
@@ -515,7 +523,37 @@ export default function OwnerDashboard({ onNavigate }) {
               <div className="saas-stat-value" style={{ color: '#f59e0b' }}>
                 {isLoading ? '...' : pendingListingsCount}
               </div>
-              <div className="saas-stat-sub">Under admin inspection</div>
+              <div className="saas-stat-sub">Awaiting admin approval</div>
+            </div>
+
+            <div
+              className="saas-stat-card"
+              onClick={() => { setPropertyFilter('rejected'); setActiveTab('properties'); }}
+              style={{ cursor: 'pointer' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="saas-stat-label">Rejected</span>
+                <span style={{ fontSize: '1.25rem' }}>✕</span>
+              </div>
+              <div className="saas-stat-value" style={{ color: '#dc2626' }}>
+                {isLoading ? '...' : rejectedListingsCount}
+              </div>
+              <div className="saas-stat-sub">Requires revision</div>
+            </div>
+
+            <div
+              className="saas-stat-card"
+              onClick={() => { setPropertyFilter('unavailable'); setActiveTab('properties'); }}
+              style={{ cursor: 'pointer' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="saas-stat-label">Unavailable</span>
+                <span style={{ fontSize: '1.25rem' }}>⏸</span>
+              </div>
+              <div className="saas-stat-value" style={{ color: '#64748b' }}>
+                {isLoading ? '...' : unavailableListingsCount}
+              </div>
+              <div className="saas-stat-sub">Paused by host</div>
             </div>
 
             <div
@@ -663,18 +701,55 @@ export default function OwnerDashboard({ onNavigate }) {
           ========================================================================= */}
       {activeTab === 'properties' && (
         <div>
-          {/* Status Filter Tabs */}
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
-            {['all', 'approved', 'pending', 'unavailable', 'rejected'].map((st) => (
-              <button
-                key={st}
-                type="button"
-                className={`saas-filter-pill ${propertyFilter === st ? 'active' : ''}`}
-                onClick={() => setPropertyFilter(st)}
-              >
-                {st === 'all' ? `All Listings (${properties.length})` : `${st.charAt(0).toUpperCase() + st.slice(1)} (${properties.filter(p => p.status === st).length})`}
-              </button>
-            ))}
+          {/* Moderation Transparency Banner */}
+          <div style={{
+            padding: '12px 16px',
+            marginBottom: '16px',
+            borderRadius: '10px',
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            color: '#92400e',
+            fontSize: '0.86rem',
+            lineHeight: 1.5
+          }}>
+            <strong>Moderation Status:</strong> Newly submitted or edited listings stay <strong>Pending Review</strong> until verified by an Admin and are not publicly searchable until approved.
+          </div>
+
+          {/* Search & Status Filter Bar */}
+          <div className="saas-card" style={{ marginBottom: '20px', padding: '16px' }}>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Search my listings by title, address, city, or college..."
+                value={ownerSearchQuery}
+                onChange={(e) => setOwnerSearchQuery(e.target.value)}
+                style={{ flex: '1 1 280px', maxWidth: '460px' }}
+                aria-label="Search owner room listings"
+              />
+              {ownerSearchQuery && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setOwnerSearchQuery('')}
+                >
+                  Clear Search
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {['all', 'approved', 'pending', 'rejected', 'unavailable'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  className={`saas-filter-pill ${propertyFilter === st ? 'active' : ''}`}
+                  onClick={() => setPropertyFilter(st)}
+                >
+                  {st === 'all' ? `All (${properties.length})` : `${st.charAt(0).toUpperCase() + st.slice(1)} (${properties.filter(p => p.status === st).length})`}
+                </button>
+              ))}
+            </div>
           </div>
 
           {isLoading ? (
@@ -738,18 +813,36 @@ export default function OwnerDashboard({ onNavigate }) {
                       <h4 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
                         {prop.title}
                       </h4>
-                      <p style={{ margin: '0 0 10px 0', fontSize: '0.82rem', color: '#64748b' }}>
-                        📍 {prop.address}, {prop.city}
+                      <p style={{ margin: '0 0 6px 0', fontSize: '0.82rem', color: '#64748b' }}>
+                        📍 {prop.address}, {prop.city}{prop.state ? `, ${prop.state}` : ''}
+                      </p>
+                      <p style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: '#475569' }}>
+                        🎓 {prop.collegeName || 'Campus: Not specified'} • 👥 {prop.targetTenant === 'student_only' ? 'Students Only' : prop.targetTenant === 'teacher_only' ? 'Teachers Only' : 'Students & Teachers'}
                       </p>
 
-                      <div style={{ marginBottom: '14px' }}>
-                        <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0d9488' }}>
-                          ₹{(prop.monthly_rent || prop.rentMonthly || prop.monthlyRent)?.toLocaleString('en-IN')}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+                        <div>
+                          <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0d9488' }}>
+                            ₹{(prop.monthly_rent || prop.rentMonthly || prop.monthlyRent)?.toLocaleString('en-IN')}
+                          </span>
+                          <span style={{ fontSize: '0.78rem', color: '#64748b' }}>/month</span>
+                        </div>
+                        <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>
+                          Deposit: {Number(prop.depositAmount || 0) > 0 ? `₹${Number(prop.depositAmount).toLocaleString('en-IN')}` : 'Nil'}
                         </span>
-                        <span style={{ fontSize: '0.78rem', color: '#64748b' }}>/month</span>
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: 'auto', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
+                        {onSelectProperty && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            style={{ gridColumn: '1 / -1' }}
+                            onClick={() => onSelectProperty(prop)}
+                          >
+                            👁️ View Details & Photos
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
@@ -1183,7 +1276,7 @@ export default function OwnerDashboard({ onNavigate }) {
         isOpen={isFormModalOpen}
         onClose={() => setIsFormModalOpen(false)}
         propertyToEdit={propertyToEdit}
-        onPropertySaved={(savedProp) => {
+        onSuccess={(savedProp) => {
           setIsFormModalOpen(false);
           setActionSuccessMessage(
             propertyToEdit

@@ -181,6 +181,11 @@ async function getPublicProperties(filters = {}) {
       property_type,
       min_rent,
       max_rent,
+      max_deposit,
+      available_from,
+      occupancy_type,
+      food_available,
+      amenities,
       target_tenant,
       furnishing,
       college_id
@@ -233,6 +238,50 @@ async function getPublicProperties(filters = {}) {
     if (college_id) {
       conditions.push('p.college_id = ?');
       params.push(parseInt(college_id, 10));
+    }
+
+    // Security deposit cap filter
+    if (max_deposit !== undefined && max_deposit !== '' && max_deposit !== 'any') {
+      conditions.push('p.deposit_amount <= ?');
+      params.push(Number(max_deposit));
+    }
+
+    // Available from date filter (immediate / null or available on or before selected move-in date)
+    if (available_from) {
+      conditions.push('(p.available_from IS NULL OR p.available_from <= ?)');
+      params.push(available_from);
+    }
+
+    // Occupancy mode filter ('single' vs 'shared')
+    if (occupancy_type === 'single') {
+      conditions.push("p.property_type IN ('single_room', 'flat')");
+    } else if (occupancy_type === 'shared') {
+      conditions.push("p.property_type IN ('shared_room', 'pg_hostel')");
+    }
+
+    // Food availability filter (derived safely from description / rules text)
+    if (food_available === true) {
+      conditions.push(
+        '(LOWER(p.description) LIKE ? OR LOWER(p.description) LIKE ? OR LOWER(p.description) LIKE ? OR LOWER(p.description) LIKE ? OR LOWER(COALESCE(p.rules_and_restrictions, \'\')) LIKE ? OR LOWER(COALESCE(p.rules_and_restrictions, \'\')) LIKE ?)'
+      );
+      params.push('%meal%', '%food%', '%tiffin%', '%mess%', '%meal%', '%food%');
+    } else if (food_available === false) {
+      conditions.push(
+        '(LOWER(p.description) NOT LIKE ? AND LOWER(p.description) NOT LIKE ? AND LOWER(p.description) NOT LIKE ? AND LOWER(COALESCE(p.rules_and_restrictions, \'\')) NOT LIKE ?)'
+      );
+      params.push('%meal%', '%tiffin%', '%mess%', '%meal%');
+    }
+
+    // Amenity keyword filters (hyphen/space insensitive so 'wifi' matches 'Wi-Fi')
+    if (Array.isArray(amenities) && amenities.length > 0) {
+      for (const token of amenities) {
+        const normalizedToken = token.replace(/[-\s]+/g, '');
+        const pattern = `%${normalizedToken}%`;
+        conditions.push(
+          '(REPLACE(REPLACE(LOWER(p.description), \'-\', \'\'), \' \', \'\') LIKE ? OR REPLACE(REPLACE(LOWER(COALESCE(p.rules_and_restrictions, \'\')), \'-\', \'\'), \' \', \'\') LIKE ?)'
+        );
+        params.push(pattern, pattern);
+      }
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -440,9 +489,23 @@ async function getPropertyById(id, { user } = {}) {
  * Retrieves all properties owned by the authenticated room owner
  * Includes all statuses (pending, approved, rejected, unavailable)
  */
-async function getOwnerProperties(ownerId) {
+async function getOwnerProperties(ownerId, filters = {}) {
   ensureDb();
   try {
+    const conditions = ['p.owner_id = ?'];
+    const params = [ownerId];
+
+    if (filters.status) {
+      conditions.push('p.status = ?');
+      params.push(filters.status);
+    }
+
+    if (filters.search && filters.search.trim()) {
+      const q = `%${filters.search.trim()}%`;
+      conditions.push('(p.title LIKE ? OR p.city LIKE ? OR p.address LIKE ? OR c.name LIKE ?)');
+      params.push(q, q, q, q);
+    }
+
     const query = `
       SELECT
         p.id,
@@ -492,11 +555,11 @@ async function getOwnerProperties(ownerId) {
         ) AS reviews_count
       FROM properties p
       LEFT JOIN colleges c ON p.college_id = c.id
-      WHERE p.owner_id = ?
+      WHERE ${conditions.join(' AND ')}
       ORDER BY p.created_at DESC
     `;
 
-    const [rows] = await pool.execute(query, [ownerId]);
+    const [rows] = await pool.execute(query, params);
     return rows.map(formatPropertyRow);
   } catch (error) {
     handleDatabaseError(error, 'getOwnerProperties');

@@ -279,23 +279,64 @@ export default function StudentDashboard({
   }, [reportStatusFilter]);
 
   // -------------------------------------------------------------
-  // Module 5: Find Accommodation (In-Portal Search)
+  // Module 5: Find Accommodation (In-Portal Search for Student / Teacher)
   // -------------------------------------------------------------
+  const isTeacherRole = user?.role === 'teacher';
+  const roleTargetTenant = isTeacherRole ? 'teacher_only' : 'student_only';
+
   const [portalSearchQuery, setPortalSearchQuery] = useState('');
   const [portalType, setPortalType] = useState('all');
+  const [portalMinRent, setPortalMinRent] = useState('');
   const [portalBudget, setPortalBudget] = useState('any');
+  const [portalMaxDeposit, setPortalMaxDeposit] = useState('any');
+  const [portalOccupancy, setPortalOccupancy] = useState('all');
+  const [portalFurnishing, setPortalFurnishing] = useState('all');
+  const [portalFood, setPortalFood] = useState('all');
+  const [portalAmenity, setPortalAmenity] = useState('');
+  const [portalAvailableFrom, setPortalAvailableFrom] = useState('');
+  const [portalSort, setPortalSort] = useState('newest');
+  const [portalPage, setPortalPage] = useState(1);
+  const [portalPagination, setPortalPagination] = useState(null);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
   const [portalProperties, setPortalProperties] = useState([]);
   const [isSearchingPortal, setIsSearchingPortal] = useState(false);
   const [portalSearchError, setPortalSearchError] = useState(null);
 
-  const loadPortalProperties = useCallback(async () => {
+  const hasActivePortalFilters = Boolean(
+    portalSearchQuery.trim() ||
+    portalType !== 'all' ||
+    portalMinRent !== '' ||
+    portalBudget !== 'any' ||
+    portalMaxDeposit !== 'any' ||
+    portalOccupancy !== 'all' ||
+    portalFurnishing !== 'all' ||
+    portalFood !== 'all' ||
+    portalAmenity !== '' ||
+    portalAvailableFrom !== ''
+  );
+
+  const loadPortalProperties = useCallback(async (pageOverride) => {
     setIsSearchingPortal(true);
     setPortalSearchError(null);
+    const targetPage = pageOverride !== undefined ? pageOverride : portalPage;
     try {
-      const params = { limit: 20, sort: 'newest' };
+      const params = {
+        page: targetPage,
+        limit: 12,
+        sort: portalSort,
+        target_tenant: roleTargetTenant
+      };
       if (portalSearchQuery.trim()) params.search = portalSearchQuery.trim();
       if (portalType !== 'all') params.property_type = portalType;
+      if (portalMinRent !== '' && !isNaN(Number(portalMinRent))) params.min_rent = Number(portalMinRent);
       if (portalBudget !== 'any') params.max_rent = portalBudget;
+      if (portalMaxDeposit !== 'any') params.max_deposit = portalMaxDeposit;
+      if (portalOccupancy !== 'all') params.occupancy_type = portalOccupancy;
+      if (portalFurnishing !== 'all') params.furnishing = portalFurnishing;
+      if (portalFood !== 'all') params.food_available = portalFood;
+      if (portalAmenity.trim()) params.amenity = portalAmenity.trim();
+      if (portalAvailableFrom) params.available_from = portalAvailableFrom;
 
       const res = await fetchPublicProperties(params);
       const list = Array.isArray(res.data)
@@ -303,6 +344,7 @@ export default function StudentDashboard({
         : (Array.isArray(res.data?.properties) ? res.data.properties : null);
       if (res.success && list !== null) {
         setPortalProperties(list);
+        setPortalPagination(res.pagination || res.data?.pagination || null);
       } else {
         setPortalSearchError(res.message || 'Failed to load accommodations.');
       }
@@ -311,7 +353,36 @@ export default function StudentDashboard({
     } finally {
       setIsSearchingPortal(false);
     }
-  }, [portalSearchQuery, portalType, portalBudget]);
+  }, [
+    portalPage,
+    portalSort,
+    roleTargetTenant,
+    portalSearchQuery,
+    portalType,
+    portalMinRent,
+    portalBudget,
+    portalMaxDeposit,
+    portalOccupancy,
+    portalFurnishing,
+    portalFood,
+    portalAmenity,
+    portalAvailableFrom
+  ]);
+
+  const handleResetPortalFilters = () => {
+    setPortalSearchQuery('');
+    setPortalType('all');
+    setPortalMinRent('');
+    setPortalBudget('any');
+    setPortalMaxDeposit('any');
+    setPortalOccupancy('all');
+    setPortalFurnishing('all');
+    setPortalFood('all');
+    setPortalAmenity('');
+    setPortalAvailableFrom('');
+    setPortalSort('newest');
+    setPortalPage(1);
+  };
 
   // -------------------------------------------------------------
   // Module 6: My Profile Editor
@@ -416,8 +487,10 @@ export default function StudentDashboard({
 
   const getPageSubtitle = () => {
     switch (activeTab) {
-      case 'overview': return `Welcome back, ${user?.fullName || 'Scholar'}. Here is your accommodation activity snapshot.`;
-      case 'find': return 'Search and discover verified student accommodations near your campus.';
+      case 'overview': return `Welcome back, ${user?.fullName || (isTeacherRole ? 'Faculty Member' : 'Scholar')}. Here is your accommodation activity snapshot.`;
+      case 'find': return isTeacherRole
+        ? 'Discover approved faculty and open-to-all accommodations near your campus.'
+        : 'Discover approved student and open-to-all accommodations near your campus.';
       case 'saved': return 'Review and manage your bookmarked accommodations.';
       case 'enquiries': return 'Track direct owner communication and application statuses.';
       case 'reviews': return 'Ratings and genuine feedback you shared with the campus community.';
@@ -720,188 +793,411 @@ export default function StudentDashboard({
           ========================================================================= */}
       {activeTab === 'find' && (
         <div>
-          {/* Search Controls */}
+          {/* Role Visibility Notice */}
+          <div style={{
+            padding: '10px 14px',
+            marginBottom: '16px',
+            borderRadius: '10px',
+            background: '#f0fdfa',
+            border: '1px solid #ccfbf1',
+            color: '#0f766e',
+            fontSize: '0.84rem'
+          }}>
+            {isTeacherRole
+              ? '👩‍🏫 Showing approved accommodations suitable for Teachers / Faculty and open-to-all residences (student-only listings are excluded).'
+              : '🎓 Showing approved accommodations suitable for Students and open-to-all residences.'}
+          </div>
+
+          {/* Search & Filters Card (Compact drawer on mobile) */}
           <div className="saas-card" style={{ marginBottom: '24px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', alignItems: 'flex-end' }}>
-              <div>
+            <div className="mobile-filter-toggle-row">
+              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
+                Search & Filters {hasActivePortalFilters ? '• Active' : ''}
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowMobileFilters(prev => !prev)}
+                aria-expanded={showMobileFilters}
+              >
+                {showMobileFilters ? 'Hide Filters ▲' : 'Show Filters ▼'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: '14px' }}>
+              <div style={{ flex: '1 1 260px' }}>
                 <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
-                  Search by Campus / Landmark / City
+                  Search by Location, City, Locality or College
                 </label>
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="e.g. Near University Campus, North Gate..."
+                  placeholder="e.g. Rohini, Hauz Khas, DTU, IIT Delhi..."
                   value={portalSearchQuery}
-                  onChange={(e) => setPortalSearchQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && loadPortalProperties()}
+                  onChange={(e) => {
+                    setPortalSearchQuery(e.target.value);
+                    setPortalPage(1);
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && loadPortalProperties(1)}
                 />
               </div>
 
-              <div>
+              <div style={{ width: '180px' }}>
                 <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
-                  Accommodation Type
+                  Sort By
                 </label>
                 <select
                   className="form-control"
-                  value={portalType}
-                  onChange={(e) => setPortalType(e.target.value)}
+                  value={portalSort}
+                  onChange={(e) => {
+                    setPortalSort(e.target.value);
+                    setPortalPage(1);
+                  }}
                 >
-                  <option value="all">All Types</option>
-                  <option value="single_room">Single Room</option>
-                  <option value="shared_room">Shared Room</option>
-                  <option value="flat">Independent Flat</option>
-                  <option value="pg_hostel">PG Hostel</option>
+                  <option value="newest">Newest First</option>
+                  <option value="rent_asc">Lowest Rent</option>
+                  <option value="rent_desc">Highest Rent</option>
                 </select>
               </div>
 
-              <div>
-                <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
-                  Max Monthly Budget
-                </label>
-                <select
-                  className="form-control"
-                  value={portalBudget}
-                  onChange={(e) => setPortalBudget(e.target.value)}
-                >
-                  <option value="any">Any Budget</option>
-                  <option value="5000">Up to ₹5,000</option>
-                  <option value="8000">Up to ₹8,000</option>
-                  <option value="12000">Up to ₹12,000</option>
-                  <option value="20000">Up to ₹20,000</option>
-                </select>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ height: '42px', minWidth: '140px' }}
+                onClick={() => loadPortalProperties(1)}
+                disabled={isSearchingPortal}
+              >
+                {isSearchingPortal ? 'Searching...' : '🔍 Search'}
+              </button>
+            </div>
+
+            <div className={`filter-panel-collapsible ${showMobileFilters ? '' : 'is-collapsed'}`}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px', alignItems: 'flex-end' }}>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Property Type
+                  </label>
+                  <select
+                    className="form-control"
+                    value={portalType}
+                    onChange={(e) => { setPortalType(e.target.value); setPortalPage(1); }}
+                  >
+                    <option value="all">All Types</option>
+                    <option value="single_room">Single Room</option>
+                    <option value="shared_room">Shared Room</option>
+                    <option value="pg_hostel">PG Hostel</option>
+                    <option value="flat">Flat / Apartment</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Single or Shared
+                  </label>
+                  <select
+                    className="form-control"
+                    value={portalOccupancy}
+                    onChange={(e) => { setPortalOccupancy(e.target.value); setPortalPage(1); }}
+                  >
+                    <option value="all">Any Occupancy</option>
+                    <option value="single">Single / Private</option>
+                    <option value="shared">Shared / PG Hostel</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Min Rent (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    className="form-control"
+                    placeholder="e.g. 4000"
+                    value={portalMinRent}
+                    onChange={(e) => { setPortalMinRent(e.target.value); setPortalPage(1); }}
+                  />
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Max Rent
+                  </label>
+                  <select
+                    className="form-control"
+                    value={portalBudget}
+                    onChange={(e) => { setPortalBudget(e.target.value); setPortalPage(1); }}
+                  >
+                    <option value="any">Any Rent</option>
+                    <option value="6000">Up to ₹6,000</option>
+                    <option value="10000">Up to ₹10,000</option>
+                    <option value="15000">Up to ₹15,000</option>
+                    <option value="25000">Up to ₹25,000</option>
+                    <option value="35000">Up to ₹35,000</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Max Security Deposit
+                  </label>
+                  <select
+                    className="form-control"
+                    value={portalMaxDeposit}
+                    onChange={(e) => { setPortalMaxDeposit(e.target.value); setPortalPage(1); }}
+                  >
+                    <option value="any">Any Deposit</option>
+                    <option value="0">Zero Deposit (₹0)</option>
+                    <option value="10000">Up to ₹10,000</option>
+                    <option value="20000">Up to ₹20,000</option>
+                    <option value="50000">Up to ₹50,000</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Furnishing Status
+                  </label>
+                  <select
+                    className="form-control"
+                    value={portalFurnishing}
+                    onChange={(e) => { setPortalFurnishing(e.target.value); setPortalPage(1); }}
+                  >
+                    <option value="all">All Furnishing</option>
+                    <option value="fully_furnished">Fully Furnished</option>
+                    <option value="semi_furnished">Semi-Furnished</option>
+                    <option value="unfurnished">Unfurnished</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Food Availability
+                  </label>
+                  <select
+                    className="form-control"
+                    value={portalFood}
+                    onChange={(e) => { setPortalFood(e.target.value); setPortalPage(1); }}
+                  >
+                    <option value="all">Any Food Option</option>
+                    <option value="true">Meals / Food Included</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Amenities Keyword
+                  </label>
+                  <select
+                    className="form-control"
+                    value={portalAmenity}
+                    onChange={(e) => { setPortalAmenity(e.target.value); setPortalPage(1); }}
+                  >
+                    <option value="">All Amenities</option>
+                    <option value="wifi">High-Speed Wi-Fi</option>
+                    <option value="ac">Air Conditioning (AC)</option>
+                    <option value="laundry">Laundry</option>
+                    <option value="power">Power Backup</option>
+                    <option value="security">24/7 Security</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                    Available By Date
+                  </label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={portalAvailableFrom}
+                    onChange={(e) => { setPortalAvailableFrom(e.target.value); setPortalPage(1); }}
+                  />
+                </div>
               </div>
 
-              <div>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ width: '100%', height: '42px' }}
-                  onClick={loadPortalProperties}
-                  disabled={isSearchingPortal}
-                >
-                  {isSearchingPortal ? 'Searching...' : '🔍 Search Stays'}
-                </button>
-              </div>
+              {hasActivePortalFilters && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleResetPortalFilters}
+                  >
+                    Clear All Filters
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Search Results */}
           {portalSearchError && (
-            <div className="auth-alert-error" style={{ marginBottom: '16px' }}>
-              <span>⚠️</span>
-              <span>{portalSearchError}</span>
+            <div className="auth-alert-error" style={{ marginBottom: '16px', justifyContent: 'space-between' }}>
+              <span>⚠️ {portalSearchError}</span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => loadPortalProperties(portalPage)}>
+                Retry
+              </button>
             </div>
           )}
 
           {isSearchingPortal ? (
             <div className="saas-card" style={{ padding: '40px', textAlign: 'center' }}>
               <div className="status-dot online" style={{ width: '16px', height: '16px', margin: '0 auto 12px' }}></div>
-              <p style={{ color: '#64748b', margin: 0 }}>Searching verified accommodations...</p>
+              <p style={{ color: '#64748b', margin: 0 }}>Searching approved accommodations...</p>
             </div>
           ) : portalProperties.length === 0 ? (
             <div className="saas-card" style={{ padding: '48px 24px', textAlign: 'center' }}>
-              <p style={{ fontSize: '2.5rem', margin: '0 0 12px 0' }}>🔍</p>
-              <h3 style={{ fontSize: '1.2rem', margin: '0 0 8px 0', color: '#0f172a' }}>No matching stays found</h3>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', maxWidth: '420px', margin: '0 auto 20px' }}>
-                Try adjusting your search query, increasing your budget limit, or clearing type filters.
+              <p style={{ fontSize: '2.5rem', margin: '0 0 12px 0' }}>{hasActivePortalFilters ? '🔍' : '🏠'}</p>
+              <h3 style={{ fontSize: '1.2rem', margin: '0 0 8px 0', color: '#0f172a' }}>
+                {hasActivePortalFilters ? 'No matching stays found' : 'No approved accommodations listed yet'}
+              </h3>
+              <p style={{ color: '#64748b', fontSize: '0.9rem', maxWidth: '460px', margin: '0 auto 20px' }}>
+                {hasActivePortalFilters
+                  ? 'Try adjusting your search query, rent/deposit limits, or clearing filters.'
+                  : 'Connected cleanly — approved listings suitable for your role will appear here once published by hosts and approved by Admin.'}
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  setPortalSearchQuery('');
-                  setPortalType('all');
-                  setPortalBudget('any');
-                  setTimeout(loadPortalProperties, 50);
-                }}
-              >
-                Reset Search Filters
-              </button>
+              {hasActivePortalFilters && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleResetPortalFilters}
+                >
+                  Clear All Filters
+                </button>
+              )}
             </div>
           ) : (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
-              gap: '20px'
-            }}>
-              {portalProperties.map((prop) => {
-                const isSaved = savedPropertyIds.includes(prop.id);
-                const isDemoListing = /^\[DEMO\]/i.test(prop.title || '');
-                return (
-                  <div key={prop.id} className="property-card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                    <div className="property-image-wrap" style={{ position: 'relative', height: '180px', background: '#0f172a' }}>
-                      <img
-                        src={getImageUrl(prop.primary_image || prop.primary_image_url || prop.primaryImageUrl) || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
-                        alt={prop.title}
-                        className="property-image"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        onError={(e) => {
-                          e.target.onerror = null;
-                          e.target.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80';
-                        }}
-                      />
-                      <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                        <span className="badge badge-teal" style={{ fontSize: '0.72rem', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(4px)' }}>
-                          {PROPERTY_TYPE_LABELS[prop.property_type || prop.propertyType] || prop.property_type || prop.propertyType}
-                        </span>
-                        {isDemoListing && (
-                          <span className="badge badge-demo" style={{ fontSize: '0.7rem', background: 'rgba(217, 119, 6, 0.92)', color: '#ffffff', borderColor: '#b45309' }}>
-                            Sample Demo
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ position: 'absolute', bottom: '10px', right: '10px' }}>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          onClick={() => onToggleSave && onToggleSave(prop)}
-                          style={{
-                            background: isSaved ? '#dc2626' : 'rgba(15, 23, 42, 0.75)',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: '50%',
-                            width: '32px',
-                            height: '32px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer'
+            <>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+                gap: '20px'
+              }}>
+                {portalProperties.map((prop) => {
+                  const isSaved = savedPropertyIds.includes(prop.id);
+                  const isDemoListing = /^\[DEMO\]/i.test(prop.title || '');
+                  const typeKey = prop.property_type || prop.propertyType;
+                  const tenantKey = prop.target_tenant || prop.targetTenant;
+                  return (
+                    <div key={prop.id} className="property-card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                      <div className="property-image-wrap" style={{ position: 'relative', height: '180px', background: '#0f172a' }}>
+                        <img
+                          src={getImageUrl(prop.primary_image || prop.primary_image_url || prop.primaryImageUrl) || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
+                          alt={prop.title}
+                          className="property-image"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80';
                           }}
-                          title={isSaved ? 'Remove from saved' : 'Save accommodation'}
-                        >
-                          {isSaved ? '❤️' : '🤍'}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                      <h4 style={{ margin: '0 0 6px 0', fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
-                        {prop.title}
-                      </h4>
-                      <p style={{ margin: '0 0 12px 0', fontSize: '0.82rem', color: '#64748b' }}>
-                        📍 {prop.address}, {prop.city}
-                      </p>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
-                        <div>
-                          <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0d9488' }}>
-                            ₹{(prop.monthly_rent || prop.rentMonthly || prop.monthlyRent)?.toLocaleString('en-IN')}
+                        />
+                        <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                          <span className="badge badge-teal" style={{ fontSize: '0.72rem', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(4px)' }}>
+                            {PROPERTY_TYPE_LABELS[typeKey] || typeKey}
                           </span>
-                          <span style={{ fontSize: '0.78rem', color: '#64748b' }}>/month</span>
+                          {isDemoListing ? (
+                            <span className="badge badge-demo" style={{ fontSize: '0.7rem', background: 'rgba(217, 119, 6, 0.92)', color: '#ffffff', borderColor: '#b45309' }}>
+                              Sample Demo
+                            </span>
+                          ) : (
+                            <span className="badge badge-teal" style={{ fontSize: '0.7rem', background: 'rgba(16, 185, 129, 0.9)', color: '#ffffff', borderColor: '#059669' }}>
+                              ✓ Approved
+                            </span>
+                          )}
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => onSelectProperty && onSelectProperty(prop)}
-                        >
-                          Details & Enquire
-                        </button>
+                        <div style={{ position: 'absolute', bottom: '10px', right: '10px' }}>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            onClick={() => onToggleSave && onToggleSave(prop)}
+                            style={{
+                              background: isSaved ? '#dc2626' : 'rgba(15, 23, 42, 0.75)',
+                              color: '#fff',
+                              border: 'none',
+                              borderRadius: '50%',
+                              width: '32px',
+                              height: '32px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer'
+                            }}
+                            title={isSaved ? 'Remove from saved' : 'Save accommodation'}
+                          >
+                            {isSaved ? '❤️' : '🤍'}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                        <h4 style={{ margin: '0 0 6px 0', fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
+                          {prop.title}
+                        </h4>
+                        <p style={{ margin: '0 0 6px 0', fontSize: '0.82rem', color: '#64748b' }}>
+                          📍 {prop.address}, {prop.city}{prop.state ? `, ${prop.state}` : ''}
+                        </p>
+                        <p style={{ margin: '0 0 8px 0', fontSize: '0.78rem', color: '#475569' }}>
+                          🎓 {prop.collegeName || 'College: Not specified'}
+                        </p>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                          <span style={{ fontSize: '0.72rem', background: '#f1f5f9', color: '#475569', padding: '2px 7px', borderRadius: '4px' }}>
+                            {typeKey === 'single_room' || typeKey === 'flat' ? 'Private / Single' : 'Shared / Hostel'}
+                          </span>
+                          <span style={{ fontSize: '0.72rem', background: '#f0fdfa', color: '#0f766e', padding: '2px 7px', borderRadius: '4px' }}>
+                            {tenantKey === 'student_only' ? 'Students Only' : tenantKey === 'teacher_only' ? 'Teachers Only' : 'Students & Teachers'}
+                          </span>
+                          <span style={{ fontSize: '0.72rem', background: '#f8fafc', color: '#475569', padding: '2px 7px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                            Available: {prop.availableFrom ? String(prop.availableFrom).substring(0, 10) : 'Not specified'}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
+                          <div>
+                            <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0d9488' }}>
+                              ₹{(prop.monthly_rent || prop.rentMonthly || prop.monthlyRent)?.toLocaleString('en-IN')}
+                            </span>
+                            <span style={{ fontSize: '0.76rem', color: '#64748b' }}>/mo</span>
+                            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                              Deposit: {Number(prop.depositAmount || 0) > 0 ? `₹${Number(prop.depositAmount).toLocaleString('en-IN')}` : 'Nil'}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => onSelectProperty && onSelectProperty(prop)}
+                          >
+                            Details & Enquire
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+
+              {portalPagination && portalPagination.totalPages > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', marginTop: '24px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={portalPage <= 1 || isSearchingPortal}
+                    onClick={() => setPortalPage(prev => Math.max(1, prev - 1))}
+                  >
+                    ← Previous
+                  </button>
+                  <span style={{ fontSize: '0.86rem', color: '#475569', fontWeight: 600 }}>
+                    Page {portalPagination.page} of {portalPagination.totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={portalPage >= portalPagination.totalPages || isSearchingPortal}
+                    onClick={() => setPortalPage(prev => Math.min(portalPagination.totalPages, prev + 1))}
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

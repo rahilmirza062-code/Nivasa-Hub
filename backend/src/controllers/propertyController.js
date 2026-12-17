@@ -3,7 +3,8 @@ const {
   validateCreateProperty,
   validateUpdateProperty,
   validateStatusUpdate,
-  validatePropertyQuery
+  validatePropertyQuery,
+  validateOwnerPropertyQuery
 } = require('../validators/propertyValidators');
 
 /**
@@ -140,12 +141,31 @@ async function createProperty(req, res, next) {
  */
 async function getOwnerProperties(req, res, next) {
   try {
-    const properties = await propertyService.getOwnerProperties(req.user.id);
+    const validation = validateOwnerPropertyQuery(req.query);
+    if (!validation.isValid) {
+      return res.status(400).json({
+        success: false,
+        error: 'ValidationError',
+        message: validation.errors[0],
+        errors: validation.errors
+      });
+    }
+
+    const properties = await propertyService.getOwnerProperties(req.user.id, validation.sanitized);
+
+    const summary = {
+      total: properties.length,
+      approved: properties.filter(p => p.status === 'approved').length,
+      pending: properties.filter(p => p.status === 'pending').length,
+      rejected: properties.filter(p => p.status === 'rejected').length,
+      unavailable: properties.filter(p => p.status === 'unavailable').length
+    };
 
     return res.status(200).json({
       success: true,
       data: {
-        properties
+        properties,
+        summary
       }
     });
   } catch (error) {

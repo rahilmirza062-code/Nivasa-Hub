@@ -195,19 +195,6 @@ export default function SearchForm({
             )}
           </div>
         </form>
-
-        {/* Live Search Information Banner */}
-        <div className="search-notice-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>🛡️</span>
-            <span>
-              <strong>Verified Discovery:</strong> Searching real verified accommodation listings from our campus network.
-            </span>
-          </div>
-          <span className="badge badge-teal" style={{ background: 'rgba(20, 184, 166, 0.15)', color: '#2dd4bf' }}>
-            Live MySQL Search
-          </span>
-        </div>
       </div>
     </div>
   );

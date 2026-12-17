@@ -433,4 +433,74 @@ test('Property Listings & Discovery Test Suite', async (suite) => {
     const [rows] = await pool.execute('SELECT id FROM properties WHERE title = ?', ['Will Rollback Listing']);
     assert.equal(rows.length, 0, 'Transaction rollback must ensure zero rows are created');
   });
+
+  await suite.test('Real DB: Owner filters, Student vs Teacher role filters, deposit/food/amenity/availability filters', async () => {
+    // Re-approve Owner 1 property and create Student-only & Teacher-only properties for isolation check
+    await pool.execute("UPDATE properties SET status = 'approved', target_tenant = 'student_only', deposit_amount = 10000, available_from = '2026-12-01' WHERE id = ?", [testPropertyId]);
+
+    const resTeacherProp = await request(app)
+      .post('/api/properties')
+      .set('Authorization', `Bearer ${owner2Token}`)
+      .send({
+        title: 'Faculty Residency With Meals & WiFi',
+        description: 'Quiet flat for faculty with Wi-Fi and home-cooked meals included.',
+        address: 'Sector 8, Academic Enclave',
+        city: 'New Delhi',
+        state: 'Delhi',
+        property_type: 'flat',
+        target_tenant: 'teacher_only',
+        rent_monthly: 22000,
+        deposit_amount: 30000,
+        furnishing: 'fully_furnished',
+        available_from: '2026-12-15'
+      });
+    assert.equal(resTeacherProp.status, 201);
+    const teacherPropId = resTeacherProp.body.data.property.id;
+    await pool.execute("UPDATE properties SET status = 'approved' WHERE id = ?", [teacherPropId]);
+
+    try {
+      // 1. Owner isolation & server-side owner status/search filtering
+      const resOwner2Only = await request(app)
+        .get('/api/properties/owner/my-listings?status=approved&search=Faculty')
+        .set('Authorization', `Bearer ${owner2Token}`);
+      assert.equal(resOwner2Only.status, 200);
+      assert.ok(resOwner2Only.body.data.properties.some(p => p.id === teacherPropId));
+      assert.equal(resOwner2Only.body.data.properties.some(p => p.id === testPropertyId), false, 'Owner 2 must never see Owner 1 listings');
+      assert.ok(resOwner2Only.body.data.summary);
+
+      const resOwnerInvalidStatus = await request(app)
+        .get('/api/properties/owner/my-listings?status=invalid_status')
+        .set('Authorization', `Bearer ${owner2Token}`);
+      assert.equal(resOwnerInvalidStatus.status, 400);
+
+      // 2. Teacher filter excludes student_only listings
+      const resTeacherView = await request(app).get('/api/properties?target_tenant=teacher_only&limit=50');
+      assert.equal(resTeacherView.status, 200);
+      assert.ok(resTeacherView.body.data.some(p => p.id === teacherPropId));
+      assert.equal(resTeacherView.body.data.some(p => p.id === testPropertyId), false, 'Teacher filter must exclude student_only');
+
+      // 3. Student filter excludes teacher_only listings
+      const resStudentView = await request(app).get('/api/properties?target_tenant=student_only&limit=50');
+      assert.equal(resStudentView.status, 200);
+      assert.ok(resStudentView.body.data.some(p => p.id === testPropertyId));
+      assert.equal(resStudentView.body.data.some(p => p.id === teacherPropId), false, 'Student filter must exclude teacher_only');
+
+      // 4. Deposit, occupancy, food, amenity & availability filters
+      const resDeposit = await request(app).get('/api/properties?max_deposit=15000&limit=50');
+      assert.ok(resDeposit.body.data.some(p => p.id === testPropertyId));
+      assert.equal(resDeposit.body.data.some(p => p.id === teacherPropId), false);
+
+      const resFoodAmenity = await request(app).get('/api/properties?food_available=true&amenity=wifi&occupancy_type=single&available_from=2026-12-20&limit=50');
+      assert.equal(resFoodAmenity.status, 200);
+      assert.ok(resFoodAmenity.body.data.some(p => p.id === teacherPropId));
+
+      // 5. Invalid filter values return 400
+      const resInvalidDate = await request(app).get('/api/properties?available_from=not-a-date');
+      assert.equal(resInvalidDate.status, 400);
+      const resInvalidDep = await request(app).get('/api/properties?max_deposit=-10');
+      assert.equal(resInvalidDep.status, 400);
+    } finally {
+      await pool.execute('DELETE FROM properties WHERE id = ?', [teacherPropId]);
+    }
+  });
 });

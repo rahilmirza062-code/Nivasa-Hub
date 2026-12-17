@@ -592,7 +592,61 @@ function validatePropertyQuery(query = {}) {
     }
   }
 
-  // 8. Sorting option
+  // 8. Maximum Security Deposit
+  if (query.max_deposit !== undefined && query.max_deposit !== '' && query.max_deposit !== 'any') {
+    const dep = Number(query.max_deposit);
+    if (isNaN(dep) || dep < 0) {
+      errors.push('max_deposit must be a non-negative number.');
+    } else {
+      sanitized.max_deposit = dep;
+    }
+  }
+
+  // 9. Available From Date (shows properties available on or before target move-in date)
+  if (query.available_from !== undefined && query.available_from !== null && String(query.available_from).trim() !== '') {
+    const rawDate = String(query.available_from).trim();
+    if (!DATE_REGEX.test(rawDate) || isNaN(Date.parse(rawDate))) {
+      errors.push('available_from must be a valid YYYY-MM-DD date.');
+    } else {
+      sanitized.available_from = rawDate;
+    }
+  }
+
+  // 10. Occupancy Type ('single' -> single_room/flat, 'shared' -> shared_room/pg_hostel)
+  if (query.occupancy_type && query.occupancy_type !== 'all') {
+    const occ = String(query.occupancy_type).trim().toLowerCase();
+    if (occ !== 'single' && occ !== 'shared') {
+      errors.push('occupancy_type must be one of: all, single, shared.');
+    } else {
+      sanitized.occupancy_type = occ;
+    }
+  }
+
+  // 11. Food Availability keyword filter
+  if (query.food_available !== undefined && query.food_available !== '' && query.food_available !== 'all') {
+    const fv = String(query.food_available).trim().toLowerCase();
+    if (fv === 'true' || fv === '1' || fv === 'yes') {
+      sanitized.food_available = true;
+    } else if (fv === 'false' || fv === '0' || fv === 'no') {
+      sanitized.food_available = false;
+    } else {
+      errors.push('food_available must be true, false, or all.');
+    }
+  }
+
+  // 12. Amenities keyword filters (comma-separated)
+  if (query.amenity && typeof query.amenity === 'string' && query.amenity.trim()) {
+    const tokens = query.amenity
+      .split(',')
+      .map(t => t.trim().toLowerCase())
+      .filter(t => t.length >= 2 && t.length <= 32)
+      .slice(0, 6);
+    if (tokens.length > 0) {
+      sanitized.amenities = tokens;
+    }
+  }
+
+  // 13. Sorting option
   const ALLOWED_SORTS = ['newest', 'rent_asc', 'rent_desc', 'lowest_rent', 'highest_rent'];
   if (query.sort && typeof query.sort === 'string' && query.sort.trim()) {
     const s = query.sort.trim().toLowerCase();
@@ -618,11 +672,38 @@ function validatePropertyQuery(query = {}) {
   };
 }
 
+/**
+ * Validates room-owner listing filter query parameters
+ */
+function validateOwnerPropertyQuery(query = {}) {
+  const errors = [];
+  const sanitized = {};
+
+  if (query.status && query.status !== 'all') {
+    if (!ALLOWED_STATUSES.includes(query.status)) {
+      errors.push(`Invalid status filter. Must be one of: ${ALLOWED_STATUSES.join(', ')}.`);
+    } else {
+      sanitized.status = query.status;
+    }
+  }
+
+  if (query.search && typeof query.search === 'string' && query.search.trim()) {
+    sanitized.search = query.search.trim().substring(0, 100);
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+    sanitized
+  };
+}
+
 module.exports = {
   validateCreateProperty,
   validateUpdateProperty,
   validateStatusUpdate,
   validatePropertyQuery,
+  validateOwnerPropertyQuery,
   ALLOWED_PROPERTY_TYPES,
   ALLOWED_TARGET_TENANTS,
   ALLOWED_FURNISHING,

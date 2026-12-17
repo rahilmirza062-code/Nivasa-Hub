@@ -2015,6 +2015,23 @@ select.form-control option {
   animation: fadeIn 0.2s ease;
 }
 
+/* Compact Responsive Filter Drawer Helpers */
+.mobile-filter-toggle-row {
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+  .mobile-filter-toggle-row {
+    display: flex;
+  }
+  .filter-panel-collapsible.is-collapsed {
+    display: none;
+  }
+}
+
 /* Accessible Global Focus States */
 :focus-visible {
   outline: 2px solid var(--teal-400);

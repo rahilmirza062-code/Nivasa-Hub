@@ -109,7 +109,7 @@ export function getImageUrl(url) {
       try {
         const backendOrigin = new URL(API_BASE_URL).origin;
         return `${backendOrigin}${trimmed}`;
-      } catch (_) {}
+      } catch (_) { }
     }
   }
   return trimmed;
@@ -247,8 +247,8 @@ async function apiRequest(endpoint, options = {}) {
 
     const networkMsg = isFetchFail
       ? (error?.message && error.message !== 'Failed to fetch'
-          ? `Network error (${error.message}). Please verify the backend API server is running and CORS allows this origin.`
-          : 'Unable to connect to backend server. Please verify the backend API server is running and CORS allows this origin.')
+        ? `Network error (${error.message}). Please verify the backend API server is running and CORS allows this origin.`
+        : 'Unable to connect to backend server. Please verify the backend API server is running and CORS allows this origin.')
       : (error?.message || 'Unable to connect to backend server.');
 
     return {
@@ -346,6 +346,21 @@ export async function fetchPublicProperties(params = {}) {
   if (params.max_rent !== undefined && params.max_rent !== '' && params.max_rent !== 'any' && !isNaN(Number(params.max_rent))) {
     query.set('max_rent', params.max_rent);
   }
+  if (params.max_deposit !== undefined && params.max_deposit !== '' && params.max_deposit !== 'any' && !isNaN(Number(params.max_deposit))) {
+    query.set('max_deposit', params.max_deposit);
+  }
+  if (params.available_from && String(params.available_from).trim()) {
+    query.set('available_from', String(params.available_from).trim());
+  }
+  if (params.occupancy_type && params.occupancy_type !== 'all') {
+    query.set('occupancy_type', params.occupancy_type);
+  }
+  if (params.food_available !== undefined && params.food_available !== '' && params.food_available !== 'all') {
+    query.set('food_available', String(params.food_available));
+  }
+  if (params.amenity && String(params.amenity).trim()) {
+    query.set('amenity', String(params.amenity).trim());
+  }
   if (params.target_tenant && params.target_tenant !== 'any') query.set('target_tenant', params.target_tenant);
   if (params.furnishing && params.furnishing !== 'all') query.set('furnishing', params.furnishing);
   if (params.college_id) query.set('college_id', params.college_id);
@@ -362,14 +377,19 @@ export async function fetchPublicProperties(params = {}) {
     try {
       res.data.properties = list;
       res.data.pagination = res.pagination;
-    } catch (_) {}
+    } catch (_) { }
   }
 
   return res;
 }
 
-export async function fetchOwnerProperties() {
-  const res = await apiRequest('/properties/owner/my-listings', {
+export async function fetchOwnerProperties(params = {}) {
+  const query = new URLSearchParams();
+  if (params.status && params.status !== 'all') query.set('status', params.status);
+  if (params.search && String(params.search).trim()) query.set('search', String(params.search).trim());
+  const qs = query.toString();
+
+  const res = await apiRequest(`/properties/owner/my-listings${qs ? `?${qs}` : ''}`, {
     method: 'GET'
   });
   if (res.success && res.data) {
@@ -381,7 +401,7 @@ export async function fetchOwnerProperties() {
       if (typeof res.data === 'object' && res.data !== null) {
         res.data.properties = list;
       }
-    } catch (_) {}
+    } catch (_) { }
   }
   return res;
 }
@@ -873,8 +893,8 @@ export async function submitReport(payload) {
  */
 export async function fetchMyReports(params = {}) {
   const query = new URLSearchParams();
-  if (params.page)   query.set('page',   params.page);
-  if (params.limit)  query.set('limit',  params.limit);
+  if (params.page) query.set('page', params.page);
+  if (params.limit) query.set('limit', params.limit);
   if (params.status && params.status !== 'all') query.set('status', params.status);
   const qs = query.toString();
   return await apiRequest(`/reports/me${qs ? `?${qs}` : ''}`, { method: 'GET' });
@@ -886,8 +906,8 @@ export async function fetchMyReports(params = {}) {
  */
 export async function fetchAdminReports(params = {}) {
   const query = new URLSearchParams();
-  if (params.page)   query.set('page',   params.page);
-  if (params.limit)  query.set('limit',  params.limit);
+  if (params.page) query.set('page', params.page);
+  if (params.limit) query.set('limit', params.limit);
   if (params.status && params.status !== 'all') query.set('status', params.status);
   if (params.reason && params.reason !== 'all') query.set('reason', params.reason);
   if (params.search) query.set('search', params.search);

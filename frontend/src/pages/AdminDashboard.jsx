@@ -14,7 +14,8 @@ import {
   fetchAdminEnquiries,
   fetchAdminReports,
   fetchAdminReportById,
-  updateAdminReportStatus
+  updateAdminReportStatus,
+  getImageUrl
 } from '../services/api';
 
 const ROLE_BADGE_LABELS = {
@@ -1718,10 +1719,14 @@ export default function AdminDashboard({ onNavigate }) {
                         }}>
                           {prop.primaryImageUrl ? (
                             <img
-                              src={prop.primaryImageUrl}
+                              src={getImageUrl(prop.primaryImageUrl)}
                               alt={prop.title}
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                               loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80';
+                              }}
                             />
                           ) : (
                             <div style={{
@@ -3678,9 +3683,13 @@ export default function AdminDashboard({ onNavigate }) {
                     position: 'relative'
                   }}>
                     <img
-                      src={reviewProperty.images[activeImageIndex]?.imageUrl || reviewProperty.primaryImageUrl}
+                      src={getImageUrl(reviewProperty.images[activeImageIndex]?.imageUrl || reviewProperty.primaryImageUrl)}
                       alt={reviewProperty.title}
                       style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80';
+                      }}
                     />
                     <div style={{
                       position: 'absolute',
@@ -3717,9 +3726,13 @@ export default function AdminDashboard({ onNavigate }) {
                           }}
                         >
                           <img
-                            src={img.imageUrl}
+                            src={getImageUrl(img.imageUrl)}
                             alt=""
                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=400&q=80';
+                            }}
                           />
                         </button>
                       ))}
@@ -3736,9 +3749,13 @@ export default function AdminDashboard({ onNavigate }) {
                   marginBottom: '20px'
                 }}>
                   <img
-                    src={reviewProperty.primaryImageUrl}
+                    src={getImageUrl(reviewProperty.primaryImageUrl)}
                     alt={reviewProperty.title}
                     style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80';
+                    }}
                   />
                 </div>
               ) : (
