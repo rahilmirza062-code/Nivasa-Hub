@@ -373,6 +373,7 @@ export default function PropertyFormModal({
         let savedProp = res.data.property;
 
         // If files are staged for upload, upload them now
+        let imageUploadWarning = '';
         if (stagedFiles.length > 0) {
           try {
             const filesToUpload = stagedFiles.map(s => s.file);
@@ -383,9 +384,12 @@ export default function PropertyFormModal({
               savedProp.imagesCount = uploadRes.data.images.length;
               const primary = uploadRes.data.images.find(i => i.isPrimary);
               if (primary) savedProp.primaryImageUrl = primary.imageUrl;
+            } else {
+              imageUploadWarning = uploadRes.message || 'Listing saved, but uploaded images could not be stored. Please check photo upload in Manage Photos.';
             }
           } catch (uploadErr) {
             console.warn('[PropertyFormModal] Error uploading staged files:', uploadErr.message);
+            imageUploadWarning = uploadErr.message || 'Listing saved, but image upload encountered a network error.';
           }
         }
 
@@ -401,11 +405,11 @@ export default function PropertyFormModal({
               : 'Listing updated successfully!')
           : 'Accommodation listed successfully! Your property is now pending admin approval before appearing publicly.';
 
-        setSuccessMessage(msg);
+        setSuccessMessage(imageUploadWarning ? `${msg} Note: ${imageUploadWarning}` : msg);
         setTimeout(() => {
           onSuccess(savedProp);
           onClose();
-        }, 1200);
+        }, imageUploadWarning ? 2500 : 1200);
       } else {
         if (res.status === 401) {
           setFormErrors(['Your session has expired. Please sign in again to save this listing.']);

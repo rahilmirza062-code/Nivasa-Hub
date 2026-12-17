@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { fetchPublicProperties } from '../services/api';
+import { fetchPublicProperties, getImageUrl } from '../services/api';
 
 const PROPERTY_TYPE_LABELS = {
   single_room: 'Single Room',
@@ -341,36 +341,55 @@ export default function FindAccommodationPage({
           </div>
         ) : properties.length === 0 ? (
           <div className="saas-card" style={{ padding: '60px 24px', textAlign: 'center' }}>
-            <p style={{ fontSize: '3rem', margin: '0 0 14px 0' }}>🔍</p>
+            <p style={{ fontSize: '3rem', margin: '0 0 14px 0' }}>{hasActiveFilters ? '🔍' : '🏠'}</p>
             <h3 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 8px 0', color: '#101828' }}>
-              No Accommodations Match Your Search Criteria
+              {hasActiveFilters
+                ? 'No Accommodations Match Your Search Criteria'
+                : 'No Verified Accommodations Listed Yet'}
             </h3>
-            <p style={{ color: '#52627A', fontSize: '0.92rem', maxWidth: '480px', margin: '0 auto 24px', lineHeight: 1.6 }}>
-              We could not find any listings matching your specific combination of filters. Try widening your budget limit or resetting filters to see all available campus stays.
+            <p style={{ color: '#52627A', fontSize: '0.92rem', maxWidth: '520px', margin: '0 auto 24px', lineHeight: 1.6 }}>
+              {hasActiveFilters
+                ? 'We could not find any listings matching your specific combination of filters. Try widening your budget limit or resetting filters to see all available campus stays.'
+                : 'Connected to the server successfully, and there are currently 0 approved listings in the database. Property hosts can list verified rooms, flats, or PGs for admin approval.'}
             </p>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleResetFilters}
-            >
-              Reset All Filters
-            </button>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleResetFilters}
+                >
+                  Reset All Filters
+                </button>
+              ) : (
+                onNavigate && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => onNavigate('register', 'room_owner')}
+                  >
+                    🏠 List Your Property
+                  </button>
+                )
+              )}
+            </div>
           </div>
         ) : (
-          <div style={{
-            display: 'grid',
+          <div className="properties-grid" style={{
             gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
             gap: '24px'
           }}>
             {properties.map((prop) => {
               const isSaved = savedPropertyIds.includes(prop.id);
+              const isDemoListing = /^\[DEMO\]/i.test(prop.title || '');
               return (
-                <div key={prop.id} className="saas-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div key={prop.id} className="property-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                   {/* Thumbnail Banner */}
-                  <div style={{ position: 'relative', height: '190px', background: '#0f172a' }}>
+                  <div className="property-image-wrap" style={{ height: '190px', background: '#0f172a' }}>
                     <img
-                      src={prop.primary_image || prop.primary_image_url || prop.primaryImageUrl || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
+                      src={getImageUrl(prop.primary_image || prop.primary_image_url || prop.primaryImageUrl) || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
                       alt={prop.title}
+                      className="property-image"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       onError={(e) => {
                         e.target.onerror = null;
@@ -378,18 +397,27 @@ export default function FindAccommodationPage({
                       }}
                     />
 
-                    {/* Room Type Badge */}
-                    <div style={{ position: 'absolute', top: '10px', left: '10px' }}>
+                    {/* Room Type & Demo/Verified Badges */}
+                    <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <span className="badge badge-teal" style={{ fontSize: '0.74rem', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(4px)' }}>
                         {PROPERTY_TYPE_LABELS[prop.property_type || prop.propertyType] || prop.property_type || prop.propertyType}
                       </span>
+                      {isDemoListing ? (
+                        <span className="badge badge-demo" style={{ fontSize: '0.7rem', background: 'rgba(217, 119, 6, 0.92)', color: '#ffffff', borderColor: '#b45309' }}>
+                          Sample Demo
+                        </span>
+                      ) : (
+                        <span className="badge badge-teal" style={{ fontSize: '0.7rem', background: 'rgba(16, 185, 129, 0.9)', color: '#ffffff', borderColor: '#059669' }}>
+                          ✓ Verified
+                        </span>
+                      )}
                     </div>
 
                     {/* Bookmark Heart Button */}
                     <div style={{ position: 'absolute', top: '10px', right: '10px' }}>
                       <button
                         type="button"
-                        onClick={() => onToggleSave && onToggleSave(prop.id)}
+                        onClick={() => onToggleSave && onToggleSave(prop)}
                         style={{
                           background: isSaved ? '#dc2626' : 'rgba(15, 23, 42, 0.75)',
                           color: '#fff',

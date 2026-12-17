@@ -8,7 +8,8 @@ import {
   updateReview,
   deleteReview,
   fetchMyReports,
-  fetchPublicProperties
+  fetchPublicProperties,
+  getImageUrl
 } from '../services/api';
 import WorkspaceLayout from '../components/workspace/WorkspaceLayout';
 import ReportModal from '../components/ReportModal';
@@ -685,8 +686,13 @@ export default function StudentDashboard({
                       alignItems: 'center'
                     }}>
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#0f172a' }}>
-                          {prop.title}
+                        <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span>{prop.title}</span>
+                          {/^\[DEMO\]/i.test(prop.title || '') && (
+                            <span className="badge badge-demo" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>
+                              Sample Demo
+                            </span>
+                          )}
                         </div>
                         <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
                           ₹{(prop.monthly_rent || prop.rentMonthly || prop.monthlyRent)?.toLocaleString('en-IN')}/mo • {prop.city}
@@ -820,28 +826,35 @@ export default function StudentDashboard({
             }}>
               {portalProperties.map((prop) => {
                 const isSaved = savedPropertyIds.includes(prop.id);
+                const isDemoListing = /^\[DEMO\]/i.test(prop.title || '');
                 return (
-                  <div key={prop.id} className="saas-card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ position: 'relative', height: '180px', background: '#0f172a' }}>
+                  <div key={prop.id} className="property-card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                    <div className="property-image-wrap" style={{ position: 'relative', height: '180px', background: '#0f172a' }}>
                       <img
-                        src={prop.primary_image || prop.primary_image_url || prop.primaryImageUrl || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
+                        src={getImageUrl(prop.primary_image || prop.primary_image_url || prop.primaryImageUrl) || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
                         alt={prop.title}
+                        className="property-image"
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         onError={(e) => {
                           e.target.onerror = null;
                           e.target.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80';
                         }}
                       />
-                      <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', gap: '6px' }}>
+                      <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         <span className="badge badge-teal" style={{ fontSize: '0.72rem', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(4px)' }}>
                           {PROPERTY_TYPE_LABELS[prop.property_type || prop.propertyType] || prop.property_type || prop.propertyType}
                         </span>
+                        {isDemoListing && (
+                          <span className="badge badge-demo" style={{ fontSize: '0.7rem', background: 'rgba(217, 119, 6, 0.92)', color: '#ffffff', borderColor: '#b45309' }}>
+                            Sample Demo
+                          </span>
+                        )}
                       </div>
                       <div style={{ position: 'absolute', bottom: '10px', right: '10px' }}>
                         <button
                           type="button"
                           className="btn-icon"
-                          onClick={() => onToggleSave && onToggleSave(prop.id)}
+                          onClick={() => onToggleSave && onToggleSave(prop)}
                           style={{
                             background: isSaved ? '#dc2626' : 'rgba(15, 23, 42, 0.75)',
                             color: '#fff',
@@ -931,22 +944,30 @@ export default function StudentDashboard({
               gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
               gap: '20px'
             }}>
-              {savedProperties.map((prop) => (
-                <div key={prop.id} className="saas-card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ position: 'relative', height: '180px', background: '#0f172a' }}>
+              {savedProperties.map((prop) => {
+                const isDemoListing = /^\[DEMO\]/i.test(prop.title || '');
+                return (
+                <div key={prop.id} className="property-card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                  <div className="property-image-wrap" style={{ position: 'relative', height: '180px', background: '#0f172a' }}>
                     <img
-                      src={prop.primary_image || prop.primary_image_url || prop.primaryImageUrl || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
+                      src={getImageUrl(prop.primary_image || prop.primary_image_url || prop.primaryImageUrl) || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
                       alt={prop.title}
+                      className="property-image"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       onError={(e) => {
                         e.target.onerror = null;
                         e.target.src = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80';
                       }}
                     />
-                    <div style={{ position: 'absolute', top: '10px', left: '10px' }}>
+                    <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <span className="badge badge-teal" style={{ fontSize: '0.72rem', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(4px)' }}>
                         {PROPERTY_TYPE_LABELS[prop.property_type || prop.propertyType] || prop.property_type || prop.propertyType}
                       </span>
+                      {isDemoListing && (
+                        <span className="badge badge-demo" style={{ fontSize: '0.7rem', background: 'rgba(217, 119, 6, 0.92)', color: '#ffffff', borderColor: '#b45309' }}>
+                          Sample Demo
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -986,7 +1007,8 @@ export default function StudentDashboard({
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

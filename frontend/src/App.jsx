@@ -530,6 +530,7 @@ export default function App() {
               savedPropertyIds={savedPropertyIds}
               savingPropertyIds={savingPropertyIds}
               onToggleSave={handleToggleSave}
+              onNavigate={handleNavigate}
               // Recently Viewed
               recentlyViewed={recentlyViewed}
               onClearRecentlyViewed={handleClearRecentlyViewed}

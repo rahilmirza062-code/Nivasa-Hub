@@ -31,10 +31,23 @@ app.use((_req, res, next) => {
   next();
 });
 
+function normalizeOriginEntry(value) {
+  const cleaned = String(value || '').trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
+  if (!cleaned) return '';
+  if (/^https?:\/\//i.test(cleaned)) {
+    try {
+      return new URL(cleaned).origin.toLowerCase();
+    } catch (_) {
+      return cleaned.toLowerCase();
+    }
+  }
+  return cleaned.toLowerCase();
+}
+
 // Allowed origins configured from environment variable (supports comma-separated list)
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map(url => url.trim().replace(/\/$/, ''))
+  .map(normalizeOriginEntry)
   .filter(Boolean);
 
 // CORS Middleware with credentials enabled for secure cookies
@@ -45,7 +58,7 @@ app.use(cors({
       return callback(null, true);
     }
 
-    const cleanOrigin = origin.replace(/\/$/, '');
+    const cleanOrigin = normalizeOriginEntry(origin);
 
     // Explicitly allowed client origins
     if (allowedOrigins.includes(cleanOrigin)) {
@@ -63,6 +76,9 @@ app.use(cors({
     )) {
       return callback(null, true);
     }
+
+    // Safe diagnostic log (no secrets) to aid production troubleshooting on Render
+    console.warn(`[CORS] Rejected origin '${origin}'. Allowed CLIENT_URL origins: [${allowedOrigins.join(', ')}]`);
 
     // Safely reject origin without raising unhandled server exceptions
     callback(null, false);

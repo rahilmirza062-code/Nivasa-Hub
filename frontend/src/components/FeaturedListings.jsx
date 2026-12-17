@@ -33,6 +33,7 @@ export default function FeaturedListings({
   savedPropertyIds = [],
   savingPropertyIds = [],
   onToggleSave,
+  onNavigate,
   // Recently viewed properties
   recentlyViewed = [],
   onClearRecentlyViewed
@@ -302,21 +303,41 @@ export default function FeaturedListings({
             borderRadius: 'var(--radius-lg)',
             padding: '48px 24px',
             textAlign: 'center',
-            maxWidth: '560px',
+            maxWidth: '580px',
             margin: '0 auto'
           }}>
-            <p style={{ fontSize: '2.5rem', marginBottom: '12px' }}>🔍</p>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>No verified accommodations match your criteria</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '20px', lineHeight: 1.6 }}>
-              No active listings currently match these search parameters. Try expanding your budget, selecting another accommodation type, or clearing filters.
+            <p style={{ fontSize: '2.5rem', marginBottom: '12px' }}>{activeChips.length > 0 ? '🔍' : '🏠'}</p>
+            <h3 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>
+              {activeChips.length > 0
+                ? 'No verified accommodations match your criteria'
+                : 'No verified accommodations listed yet'}
+            </h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '22px', lineHeight: 1.6 }}>
+              {activeChips.length > 0
+                ? 'No active listings currently match these search parameters. Try expanding your budget, selecting another accommodation type, or clearing filters.'
+                : 'Connected to the server cleanly — there are currently 0 approved listings in the database. Are you a property host? List your room, flat, or PG for students and faculty.'}
             </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={onResetFilters}
-            >
-              Reset All Filters
-            </button>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {activeChips.length > 0 ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={onResetFilters}
+                >
+                  Reset All Filters
+                </button>
+              ) : (
+                onNavigate && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => onNavigate('register', 'room_owner')}
+                  >
+                    🏠 List Your Property
+                  </button>
+                )
+              )}
+            </div>
           </div>
         )}
 
@@ -376,9 +397,14 @@ export default function FeaturedListings({
                     </div>
                   )}
                   <div className="recent-info">
+                    {/^\[DEMO\]/i.test(recent.title || '') && (
+                      <span className="badge badge-demo" style={{ alignSelf: 'flex-start', marginBottom: '4px', fontSize: '0.68rem', padding: '2px 7px' }}>
+                        Sample Demo
+                      </span>
+                    )}
                     <span className="recent-title" title={recent.title}>{recent.title}</span>
                     <span className="recent-sub">
-                      {recent.collegeName ? `🎓 ${recent.collegeName}` : `📍 ${recent.city || 'Verified stay'}`}
+                      {recent.collegeName ? `🎓 ${recent.collegeName}` : `📍 ${recent.city || (/^\[DEMO\]/i.test(recent.title || '') ? 'Sample location' : 'Campus area')}`}
                     </span>
                     <span className="recent-price">
                       ₹{Number(recent.rentMonthly || 0).toLocaleString('en-IN')} / mo

@@ -23,6 +23,7 @@ export default function PropertyCard({
 }) {
   const typeLabel = PROPERTY_TYPE_LABELS[property.propertyType] || property.propertyType || 'Room';
   const furnishingLabel = FURNISHING_LABELS[property.furnishing] || property.furnishing || 'Furnished';
+  const isDemoListing = /^\[DEMO\]/i.test(property.title || '');
 
   return (
     <article className="property-card" aria-label={`Accommodation listing: ${property.title}`}>
@@ -52,15 +53,21 @@ export default function PropertyCard({
             fontSize: '0.85rem'
           }}>
             <span style={{ fontSize: '2rem', marginBottom: '4px' }}>🏠</span>
-            <span>Verified Listing Photo</span>
+            <span>{isDemoListing ? 'Demo Listing Photo' : 'Verified Listing Photo'}</span>
           </div>
         )}
 
-        {/* Verified platform badge */}
+        {/* Clear distinction between genuine verified stays and clearly labelled demo samples */}
         <div className="property-demo-overlay">
-          <span className="badge badge-teal" style={{ background: 'rgba(16, 185, 129, 0.2)', borderColor: '#10b981', color: '#34d399' }}>
-            <span>✓</span> Verified Stay
-          </span>
+          {isDemoListing ? (
+            <span className="badge badge-demo" style={{ background: 'rgba(245, 158, 11, 0.92)', borderColor: '#d97706', color: '#ffffff' }}>
+              Sample Demo
+            </span>
+          ) : (
+            <span className="badge badge-teal" style={{ background: 'rgba(16, 185, 129, 0.2)', borderColor: '#10b981', color: '#34d399' }}>
+              <span>✓</span> Verified Stay
+            </span>
+          )}
         </div>
 
         {/* Database-Backed Favorite / Save Button */}

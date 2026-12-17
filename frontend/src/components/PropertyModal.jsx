@@ -316,9 +316,15 @@ export default function PropertyModal({ property, onClose, onNavigate }) {
         <div className="modal-header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-              <span className="badge badge-teal">
-                ✓ Verified Accommodation
-              </span>
+              {/^\[DEMO\]/i.test(data.title || '') ? (
+                <span className="badge badge-demo">
+                  Sample Demo Listing
+                </span>
+              ) : (
+                <span className="badge badge-teal">
+                  ✓ Verified Accommodation
+                </span>
+              )}
               <span className="badge" style={{ background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary)' }}>
                 {typeLabel}
               </span>
