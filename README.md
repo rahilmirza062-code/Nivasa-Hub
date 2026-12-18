@@ -1,4 +1,5 @@
-URL:- # 🏠 Nivasa Hub – Student & Faculty Accommodation Platform
+URL:- *https://nivasanest.netlify.app*
+# 🏠 Nivasa Hub – Student & Faculty Accommodation Platform
 
 **Nivasa Hub** is a full-stack accommodation discovery platform designed to connect college students and faculty members with property owners. It simplifies the process of finding suitable rooms, PGs, hostels, and shared accommodations near educational institutions.
 
