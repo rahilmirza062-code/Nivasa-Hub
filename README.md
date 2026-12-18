@@ -1,5 +1,5 @@
 URL:- *https://nivasanest.netlify.app*
-# 🏠 Nivasa Hub – Student & Faculty Accommodation Platform
+#  Nivasa Hub – Student & Faculty Accommodation Platform
 
 **Nivasa Hub** is a full-stack accommodation discovery platform designed to connect college students and faculty members with property owners. It simplifies the process of finding suitable rooms, PGs, hostels, and shared accommodations near educational institutions.
 
@@ -11,7 +11,7 @@ The platform provides a centralized system where students and teachers can searc
 
 ---
 
-## 📌 Table of Contents
+##  Table of Contents
 
 1. [Project Overview](#-project-overview)
 2. [Objectives](#-objectives)
@@ -30,7 +30,7 @@ The platform provides a centralized system where students and teachers can searc
 
 ---
 
-## 📖 Project Overview
+##  Project Overview
 
 Finding affordable and suitable accommodation near colleges and universities can be challenging for students and faculty members.
 
@@ -49,7 +49,7 @@ The platform supports:
 
 ---
 
-## 🎯 Objectives
+##  Objectives
 
 - Develop a centralized accommodation discovery platform.
 - Simplify the process of finding rooms, PGs, hostels, and shared flats.
@@ -61,7 +61,7 @@ The platform supports:
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
 ### 1. Accommodation Discovery
 - Search properties by college, city, and location.
@@ -117,7 +117,7 @@ The platform supports:
 
 ---
 
-## 👥 User Roles
+##  User Roles
 
 | User Role | Responsibilities |
 |---|---|
@@ -128,7 +128,7 @@ The platform supports:
 
 ---
 
-## 🛠️ Technology Stack
+##  Technology Stack
 
 ### Frontend
 
@@ -170,7 +170,7 @@ The platform supports:
 
 ---
 
-## 🏗️ System Architecture
+##  System Architecture
 
 Nivasa Hub follows a modular full-stack architecture.
 
@@ -213,7 +213,7 @@ This structure improves modularity, maintainability, and separation of responsib
 
 ---
 
-## 🗄️ Database Design
+##  Database Design
 
 Nivasa Hub uses a relational database with 10 primary tables.
 
@@ -243,7 +243,7 @@ Foreign keys, indexes, unique constraints, and cascading operations are used to 
 
 ---
 
-## 🔌 API Modules
+##  API Modules
 
 The backend exposes RESTful API endpoints under `/api`.
 
@@ -262,7 +262,7 @@ The API uses HTTP methods such as GET, POST, PUT, PATCH, and DELETE.
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```text
 Nivasa-Hub/
@@ -311,7 +311,7 @@ Nivasa-Hub/
 
 ---
 
-## ⚙️ Installation and Setup
+##  Installation and Setup
 
 ### Prerequisites
 
@@ -393,7 +393,7 @@ The application will run using the local development URLs configured by the fron
 
 ---
 
-## 🧪 Testing
+##  Testing
 
 The backend uses Node.js built-in testing tools and Supertest.
 
@@ -422,7 +422,7 @@ These results represent the recorded local audit, not a guarantee of current pro
 
 ---
 
-## ☁️ Deployment
+##  Deployment
 
 Nivasa Hub uses the following deployment architecture:
 
@@ -441,7 +441,7 @@ Nivasa Hub uses the following deployment architecture:
 
 ---
 
-## ⚠️ Current Limitations
+##  Current Limitations
 
 The following limitations were identified during the project audit:
 
@@ -457,7 +457,7 @@ The following limitations were identified during the project audit:
 
 ---
 
-## 🚀 Future Enhancements
+##  Future Enhancements
 
 - Implement password recovery and email verification.
 - Integrate a live college directory.
@@ -472,7 +472,7 @@ The following limitations were identified during the project audit:
 
 ---
 
-## 📊 Project Status
+## Project Status
 
 Nivasa Hub has a developed frontend, modular backend, relational database, role-based authentication, and core accommodation management workflows.
 
