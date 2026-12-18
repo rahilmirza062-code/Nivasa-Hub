@@ -1,335 +1,484 @@
-# Nivasa Hub 🎓🏠
+URL:- # 🏠 Nivasa Hub – Student & Faculty Accommodation Platform
 
-> **Verified Student & Faculty Accommodation Platform**
-> A full-stack web platform connecting university students and faculty with verified rooms, flats, and PG accommodations within walking distance of campuses — free of broker deductions, fraudulent ads, or hidden markups.
+**Nivasa Hub** is a full-stack accommodation discovery platform designed to connect college students and faculty members with property owners. It simplifies the process of finding suitable rooms, PGs, hostels, and shared accommodations near educational institutions.
 
----
+The platform provides a centralized system where students and teachers can search for accommodation, compare properties, save listings, contact property owners, submit reviews, and report issues. Property owners can manage their listings and enquiries, while administrators oversee platform activities and moderate property submissions.
 
-## 📌 1. Project Overview & Problem Statement
+**Live Website:** https://nivasanest.netlify.app
 
-College students and faculty members across India face significant friction when seeking housing near universities:
-- **Broker Exploitation**: Middlemen often charge 1–2 months of rent in non-refundable commission fees.
-- **Fraudulent & Outdated Listings**: Generic portals advertise unavailable or misrepresented rooms with stock photos.
-- **Distance Disconnect**: Listings frequently state "near campus" while being several kilometers away, incurring daily commute stress.
-- **Verification Vacuum**: Room owners lack easy ways to reach genuine students, and students lack verification mechanisms to guarantee landlord legitimacy.
-
-**Nivasa Hub** solves this through a dedicated, role-aware platform designed specifically for higher-education communities. It features role-segregated workflows, institutional credentials, administrator moderation, transparent pricing, distance filters, and secure database-backed favorites.
+**Backend API:** https://nivasa-hub-backend.onrender.com
 
 ---
 
-## 👥 2. Features by User Role
+## 📌 Table of Contents
 
-### 🎓 Students & 👨‍🏫 Faculty
-- **Campus Proximity Discovery**: Search and filter accommodations by college, city, property type (single room, shared room, flat, PG/hostel), rent range, and furnishing status.
-- **Role-Aware Filters**: Filter listings specifically designated for `student_only`, `teacher_only`, or open to `any`.
-- **Database-Backed Favorites**: Bookmark and remove preferred accommodations with real-time MySQL persistence (`saved_properties` table).
-- **Graceful Unauthenticated Experience**: Non-logged-in visitors can browse listings; saving a property prompts account creation or login rather than losing data silently.
-- **Direct Landlord Contact**: View verified landlord name, business name, and contact number directly on approved property detail modals without intermediary brokers.
-
-### 🏢 Room Owners / Landlords
-- **Listing Management Dashboard**: Overview of active, pending, and total accommodations with live metrics.
-- **Listing Creation**: Add new listings with photos, rents, security deposits, exact addresses, and house rules.
-- **Strict Moderation Lifecycle**: New listings automatically enter `pending` status until approved by campus administrators.
-- **Safety Policy for Edits**: Editing core listing details automatically resets the status to `pending` for re-verification, preventing bait-and-switch advertising.
-- **Availability Toggles**: Toggle property status to `unavailable` when fully booked and reactivate to `pending` when vacancies arise.
-- **Cascading Deletion**: Delete listings safely with transactional cascading of associated images and bookmarks.
-
-### 🛡️ Campus Administrators
-- **Administrative Moderation Dashboard**: Comprehensive statistics (total, pending, approved, rejected, unavailable listings).
-- **Listing Review & Inspection**: Inspect comprehensive landlord identity details, contact numbers, and complete photo galleries before granting approval.
-- **Approval / Rejection Controls**: One-click approval to publish to public search, or rejection with documented feedback.
-- **Conflict-of-Interest Safeguard**: Backend logic strictly prevents administrators from moderating or approving listings that they personally own.
-- **Isolated CLI Provisioning**: Admin accounts cannot be self-registered via public forms; they are bootstrapped via a protected CLI utility with bcrypt hashing.
+1. [Project Overview](#-project-overview)
+2. [Objectives](#-objectives)
+3. [Key Features](#-key-features)
+4. [User Roles](#-user-roles)
+5. [Technology Stack](#-technology-stack)
+6. [System Architecture](#-system-architecture)
+7. [Database Design](#-database-design)
+8. [API Modules](#-api-modules)
+9. [Project Structure](#-project-structure)
+10. [Installation and Setup](#-installation-and-setup)
+11. [Testing](#-testing)
+12. [Deployment](#-deployment)
+13. [Current Limitations](#-current-limitations)
+14. [Future Enhancements](#-future-enhancements)
 
 ---
 
-## 🛠️ 3. Technology Stack
+## 📖 Project Overview
 
-- **Frontend**:
-  - React 18 (Hooks, Context API, stateful modal workflows)
-  - React Router DOM v7 (Client-side routing with role-based Route Guards)
-  - Vite 6 (Lightning-fast development and optimized production bundling)
-  - Vanilla CSS Design System (Accessible contrast, vibrant midnight-navy `#080d1a` & teal `#14b8a6` theme, glassmorphism)
-- **Backend**:
-  - Node.js (v18+ or v20 LTS) & Express.js
-  - RESTful architecture with JSON response envelopes
-  - Authentication: JSON Web Tokens (JWT) stored in HTTP-Only, SameSite, Secure cookies
-  - Password Security: `bcryptjs` (salt rounds: 10)
-  - Middleware: CORS with origin validation, `cookie-parser`, `express-rate-limit`, central error handler
-- **Database**:
-  - MySQL 8.0+ / MariaDB 10.5+
-  - Connection pooling via `mysql2/promise` with auto-reconnect and health checks
-  - Fully normalized relational schema (10 tables with foreign keys and cascade rules)
+Finding affordable and suitable accommodation near colleges and universities can be challenging for students and faculty members.
+
+Traditional accommodation searches often involve visiting multiple properties, depending on brokers, and communicating with different property owners without a centralized platform.
+
+Nivasa Hub addresses these challenges by providing a digital accommodation marketplace with role-based access and administrator moderation.
+
+The platform supports:
+
+- Accommodation discovery and advanced property filtering.
+- Property listing management for room owners.
+- Direct communication between tenants and property owners.
+- Property reviews and ratings.
+- Saved accommodation listings.
+- Grievance reporting and administrator moderation.
 
 ---
 
-## 🏛️ 4. System Architecture
+## 🎯 Objectives
 
+- Develop a centralized accommodation discovery platform.
+- Simplify the process of finding rooms, PGs, hostels, and shared flats.
+- Connect students and faculty directly with property owners.
+- Provide secure authentication and role-based authorization.
+- Enable property owners to manage accommodation listings.
+- Improve transparency through reviews, ratings, and grievance reporting.
+- Maintain platform reliability through administrator moderation.
+
+---
+
+## ✨ Key Features
+
+### 1. Accommodation Discovery
+- Search properties by college, city, and location.
+- Filter by property type, rent, deposit, and furnishing.
+- Filter by occupancy type (single/shared).
+- Search using food availability and amenities.
+- View detailed property information and image galleries.
+
+### 2. User Authentication
+- Student and teacher registration.
+- Property owner registration.
+- Administrator login.
+- Secure password hashing using bcrypt.
+- JWT-based authentication.
+- Role-based access control.
+
+### 3. Property Management
+- Create and edit accommodation listings.
+- Upload multiple property images.
+- Manage property availability.
+- Delete existing listings.
+- Submit listings for administrator approval.
+
+### 4. Saved Properties
+- Bookmark favourite accommodation listings.
+- Access saved properties through the student dashboard.
+- Synchronize saved properties with the backend.
+
+### 5. Enquiry Management
+- Send enquiries to property owners.
+- Receive responses from owners.
+- Track enquiry status.
+- Allow owners to manage incoming enquiries.
+
+### 6. Reviews and Ratings
+- Submit property reviews.
+- Provide ratings from 1 to 5 stars.
+- Edit and delete personal reviews.
+- Administrator review moderation.
+
+### 7. Grievance Reporting
+- Report property-related or general issues.
+- Track submitted reports.
+- Allow administrators to investigate, resolve, or dismiss reports.
+
+### 8. Administrator Dashboard
+- Monitor platform activities.
+- Approve or reject property listings.
+- Manage user accounts.
+- Monitor enquiries.
+- Moderate reviews.
+- Handle grievance reports.
+
+---
+
+## 👥 User Roles
+
+| User Role | Responsibilities |
+|---|---|
+| Student | Search accommodation, save properties, send enquiries, submit reviews and reports. |
+| Teacher | Discover accommodation, save listings, contact owners, submit reviews and reports. |
+| Room Owner | Register properties, upload photos, manage listings and respond to enquiries. |
+| Administrator | Manage users, approve properties, moderate reviews and handle reports. |
+
+---
+
+## 🛠️ Technology Stack
+
+### Frontend
+
+| Technology | Purpose |
+|---|---|
+| React.js 18 | User interface development |
+| Vite 6 | Frontend build tool |
+| JavaScript | Application logic |
+| HTML5 | Web structure |
+| CSS3 | Styling and responsive design |
+
+### Backend
+
+| Technology | Purpose |
+|---|---|
+| Node.js | Server-side runtime |
+| Express.js 4 | Backend framework |
+| JWT | Authentication |
+| bcryptjs | Password hashing |
+| Multer | Image upload handling |
+| Express Validator | Input validation |
+| Supertest | Backend API testing |
+
+### Database and Storage
+
+| Technology | Purpose |
+|---|---|
+| MySQL 8 / TiDB Cloud | Relational database |
+| mysql2/promise | Database connectivity |
+| Cloudinary | Production image storage |
+| Local Disk Storage | Development image storage |
+
+### Deployment and Tools
+
+- Git and GitHub – Version control.
+- Netlify – Frontend hosting.
+- Render – Backend hosting.
+- Cloudinary – Cloud image management.
+
+---
+
+## 🏗️ System Architecture
+
+Nivasa Hub follows a modular full-stack architecture.
+
+**Application Flow:**
+
+```text
+             USER
+               |
+               v
+       REACT FRONTEND
+          (Vite)
+               |
+               v
+        API REQUESTS
+               |
+               v
+       EXPRESS BACKEND
+               |
+       -----------------
+       |       |       |
+       v       v       v
+    Routes  Middleware Controllers
+                       |
+                       v
+                    Services
+                       |
+                       v
+                  MySQL / TiDB
+                       |
+                       v
+                  Cloudinary
+                (Image Storage)
 ```
-┌────────────────────────────────────────────────────────┐
-│                   Vite React Client                    │
-│      (Public Landing, Student & Owner Dashboards,      │
-│          Admin Moderation, Auth & Favourites)          │
-└───────────────────────────┬────────────────────────────┘
-                            │
-               HTTPS / JSON REST API / Cookies
-                            │
-┌───────────────────────────▼────────────────────────────┐
-│                  Express.js Backend                    │
-│  ├── /api/auth             (Register, Login, Me)       │
-│  ├── /api/properties       (Public & Owner Listings)   │
-│  ├── /api/saved-properties (Database Bookmarks)        │
-│  ├── /api/admin            (Moderation & Stats)        │
-│  └── /api/health           (Uptime & DB Probes)        │
-└───────────────────────────┬────────────────────────────┘
-                            │ Parameterized SQL
-                            │ Connection Pool
-┌───────────────────────────▼────────────────────────────┐
-│               MySQL Relational Database                │
-│       (users, colleges, properties, saved_properties,  │
-│         property_images, reviews, enquiries, reports)  │
-└────────────────────────────────────────────────────────┘
+
+The backend follows a layered architecture:
+
+`Server → App → Routes → Controllers → Validators → Services → Database`
+
+This structure improves modularity, maintainability, and separation of responsibilities.
+
+---
+
+## 🗄️ Database Design
+
+Nivasa Hub uses a relational database with 10 primary tables.
+
+| Table | Description |
+|---|---|
+| colleges | Stores college and institution information. |
+| users | Stores user credentials and role information. |
+| student_teacher_profiles | Stores academic and faculty profile information. |
+| owner_profiles | Stores property owner details. |
+| properties | Stores accommodation listings. |
+| property_images | Stores property image references. |
+| saved_properties | Stores users' bookmarked properties. |
+| enquiries | Stores communication between tenants and owners. |
+| reviews | Stores property ratings and feedback. |
+| reports | Stores user grievances and reports. |
+
+**Database Relationships:**
+
+- One user can have a student/teacher profile or owner profile.
+- One property owner can create multiple properties.
+- One property can contain multiple images.
+- Users can save multiple properties.
+- Users can submit reviews and enquiries.
+- Administrators manage property approvals and reports.
+
+Foreign keys, indexes, unique constraints, and cascading operations are used to maintain data integrity.
+
+---
+
+## 🔌 API Modules
+
+The backend exposes RESTful API endpoints under `/api`.
+
+| API Module | Main Functionality |
+|---|---|
+| `/api/auth` | Registration, login, logout and session management. |
+| `/api/users` | User profile management. |
+| `/api/properties` | Property creation, search, updates and deletion. |
+| `/api/saved-properties` | Bookmark management. |
+| `/api/enquiries` | Tenant-owner communication. |
+| `/api/reviews` | Reviews and ratings. |
+| `/api/reports` | Grievance submission and tracking. |
+| `/api/admin` | Administrative operations and moderation. |
+
+The API uses HTTP methods such as GET, POST, PUT, PATCH, and DELETE.
+
+---
+
+## 📁 Project Structure
+
+```text
+Nivasa-Hub/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   └── index.css
+│   ├── package.json
+│   └── vite.config.js
+│
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── validators/
+│   │   ├── utils/
+│   │   ├── app.js
+│   │   └── server.js
+│   │
+│   ├── database/
+│   │   ├── schema.sql
+│   │   ├── seed_demo_listings.sql
+│   │   └── migrations/
+│   │
+│   ├── scripts/
+│   ├── tests/
+│   └── package.json
+│
+├── docs/
+├── package.json
+├── .gitignore
+└── README.md
 ```
 
 ---
 
-## 🗄️ 5. Database Setup (MySQL)
+## ⚙️ Installation and Setup
 
-### Step 1: Create Database
-Open MySQL CLI or your hosted MySQL dashboard (e.g., AWS RDS, PlanetScale, Aiven, Railway):
+### Prerequisites
 
-```sql
-CREATE DATABASE IF NOT EXISTS nivasa_hub_db
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-```
+Install the following before running the project:
 
-### Step 2: Initialize Schema
-Import the relational schema file:
+- Node.js (version 18 or above).
+- npm.
+- MySQL 8 or compatible TiDB database.
+- Git.
+
+### 1. Clone the Repository
 
 ```bash
-mysql -u <username> -p nivasa_hub_db < backend/database/schema.sql
+git clone YOUR_GITHUB_REPOSITORY_URL
 ```
 
-The database initializes 10 tables:
-1. `colleges`: Verified academic institutions, location coordinates, and campus pins.
-2. `users`: Core identity table with roles (`student`, `teacher`, `room_owner`, `admin`) and bcrypt password hashes.
-3. `student_teacher_profiles`: Academic department, college affiliation, and verification proofs.
-4. `owner_profiles`: Landlord business name, alternate phone, and verification records.
-5. `properties`: Rental units with status (`pending`, `approved`, `rejected`, `unavailable`) and rents.
-6. `property_images`: Gallery images for properties with primary photo indicators.
-7. `saved_properties`: User bookmarks with unique composite keys `(user_id, property_id)`.
-8. `enquiries`: Direct inquiries between students/teachers and room owners.
-9. `reviews`: Community ratings (1–5 stars) and comments.
-10. `reports`: Moderation reports for fraud prevention.
+```bash
+cd Nivasa-Hub
+```
+
+### 2. Install Dependencies
+
+Install root dependencies:
+
+```bash
+npm install
+```
+
+Install frontend dependencies:
+
+```bash
+npm --prefix frontend install
+```
+
+Install backend dependencies:
+
+```bash
+npm --prefix backend install
+```
+
+### 3. Configure Environment Variables
+
+Create environment files using the provided examples:
+
+- `backend/.env`
+- `frontend/.env`
+
+Configure the required database connection, JWT secret, frontend API URL, and Cloudinary credentials.
+
+Refer to:
+
+- `backend/.env.example`
+- `frontend/.env.example`
+
+**Important:** Never upload `.env` files, database passwords, API secrets, or private credentials to GitHub.
+
+### 4. Configure the Database
+
+1. Create your MySQL database.
+2. Execute `backend/database/schema.sql`.
+3. Configure database credentials in `backend/.env`.
+4. Verify the database connection.
+
+### 5. Start the Application
+
+Start the backend:
+
+```bash
+npm --prefix backend run dev
+```
+
+Start the frontend in another terminal:
+
+```bash
+npm --prefix frontend run dev
+```
+
+The application will run using the local development URLs configured by the frontend and backend.
 
 ---
 
-## ⚙️ 6. Environment Variables Reference
+## 🧪 Testing
 
-Both frontend and backend include safe `.env.example` templates with placeholders. **Never commit real credentials or `.env` files to Git.**
+The backend uses Node.js built-in testing tools and Supertest.
 
-### Backend (`backend/.env`)
-```env
-# Server Runtime
-PORT=5001
-NODE_ENV=production
+**Latest recorded audit results:**
 
-# CORS Allowed Origins (Comma-separated for multiple origins)
-CLIENT_URL=https://your-frontend-domain.com
+| Test Category | Result |
+|---|---|
+| Backend automated tests | 246 / 246 passed |
+| Backend test suites | 6 |
+| Frontend production build | Passed |
+| Frontend automated tests | Not configured |
 
-# Authentication Security
-JWT_SECRET=your_jwt_secret_minimum_32_characters_random_string
-JWT_EXPIRES_IN=7d
-COOKIE_NAME=nivasa_token
+Run backend tests:
 
-# Optional Cookie Overrides for Custom Domains / Cross-Origin Deployments:
-# COOKIE_SAME_SITE=none # Use 'none' for cross-domain, 'lax' for same-domain
-# COOKIE_SECURE=true    # Must be true when COOKIE_SAME_SITE=none
-# COOKIE_DOMAIN=.yourdomain.com
-
-# MySQL Database Connection (Provided by hosting platform)
-DB_HOST=your_mysql_host.example.com
-DB_PORT=3306
-DB_USER=your_mysql_user
-DB_PASSWORD=your_mysql_password
-DB_NAME=nivasa_hub_db
-```
-
-### Frontend (`frontend/.env`)
-```env
-# Frontend API Base URL (Must match your backend API endpoint)
-VITE_API_BASE_URL=https://your-backend-api.com/api
-VITE_APP_NAME=Nivasa Hub
-```
-
----
-
-## 💻 7. Local Development Setup
-
-### 1. Clone & Install
 ```bash
-git clone https://github.com/your-username/nivasa-hub.git
-cd nivasa-hub
-
-# Install all root, frontend, and backend dependencies
-npm run install:all
-```
-
-### 2. Configure Environment Files
-```bash
-# Setup backend environment
-cp backend/.env.example backend/.env
-
-# Setup frontend environment (optional for local proxy)
-cp frontend/.env.example frontend/.env
-```
-*Edit `backend/.env` with your local MySQL credentials.*
-
-### 3. Run Development Servers
-```bash
-# Starts both Backend (:5001) and Frontend (:5173) concurrently
-npm run dev
-```
-
-Or start individually:
-```bash
-# Backend only
-npm run dev:backend
-
-# Frontend only
-npm run dev:frontend
-```
-
----
-
-## 🧪 8. Test & Production Build Commands
-
-### Run Backend Automated Tests
-The project uses the native Node.js test runner with zero extra testing dependencies:
-```bash
-npm test
-# Or directly within backend:
 npm --prefix backend test
 ```
-*Executes all 239 automated tests covering unit validators, RBAC authorization, real MySQL persistence, moderation workflows, enquiries, reviews, reports, and direct image uploads.*
 
-### Build Frontend for Production
+Build the frontend:
+
 ```bash
-npm run build
-# Or directly within frontend:
 npm --prefix frontend run build
 ```
-*Outputs an optimized, minified production bundle in `frontend/dist/` ready for static deployment.*
+
+These results represent the recorded local audit, not a guarantee of current production functionality.
 
 ---
 
-## 📡 9. API Endpoint Overview
+## ☁️ Deployment
 
-| Method | Endpoint | Access / Roles | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api` | Public | System metadata and API route documentation |
-| `GET` | `/api/health` | Public | Service uptime and MySQL connectivity probe |
-| `POST` | `/api/auth/register` | Public (Rate-limited) | Register student, teacher, or room owner (admin role forbidden) |
-| `POST` | `/api/auth/login` | Public (Rate-limited) | Authenticate user and issue secure HTTP-Only cookie |
-| `POST` | `/api/auth/logout` | Authenticated | Clears authentication session cookie |
-| `GET` | `/api/auth/me` | Authenticated | Retrieve authenticated user profile and permissions |
-| `GET` | `/api/users/profile` | Authenticated | Detailed user profile |
-| `PUT` | `/api/users/profile` | Authenticated | Update permitted profile fields |
-| `GET` | `/api/properties` | Public | Search and browse approved listings with filters & pagination |
-| `GET` | `/api/properties/:id` | Public / Auth | Property details (approved public; pending visible to owner/admin) |
-| `GET` | `/api/properties/owner/my-listings` | `room_owner` | Retrieve listings belonging to logged-in owner |
-| `POST` | `/api/properties` | `room_owner` | Create new listing (starts as `pending`) |
-| `PUT` | `/api/properties/:id` | `room_owner` | Edit listing (resets approved listings back to `pending`) |
-| `PATCH` | `/api/properties/:id/status` | `room_owner` | Toggle status between `unavailable` and `pending` |
-| `DELETE` | `/api/properties/:id` | `room_owner` | Delete owner listing (cascades images & saved bookmarks) |
-| `GET` | `/api/properties/:id/images` | Public / Auth | Gallery images for a listing |
-| `POST` | `/api/properties/:id/images` | `room_owner` | Upload up to 10 photos (5MB, JPEG/PNG/WebP magic byte verified) |
-| `PATCH` | `/api/properties/:id/images/:imageId/primary` | `room_owner` | Set primary cover photo |
-| `DELETE` | `/api/properties/:id/images/:imageId` | `room_owner` | Delete listing photo |
-| `GET` | `/api/saved-properties/ids` | `student`, `teacher` | Return array of approved saved property IDs |
-| `GET` | `/api/saved-properties` | `student`, `teacher` | Paginated list of user's saved, approved accommodations |
-| `POST` | `/api/saved-properties/:propertyId` | `student`, `teacher` | Save an approved property to bookmarks (idempotent) |
-| `DELETE` | `/api/saved-properties/:propertyId` | `student`, `teacher` | Remove property from user's bookmarks |
-| `POST` | `/api/enquiries` | `student`, `teacher` | Submit in-app rental inquiry with anti-spam rate limiting |
-| `GET` | `/api/enquiries/my` | `student`, `teacher` | Inquiries sent by student with status tracking |
-| `GET` | `/api/enquiries/owner` | `room_owner` | Inquiries received by room owner for their accommodations |
-| `PATCH` | `/api/enquiries/:id/respond` | `room_owner` | Landlord reply to inquiry message |
-| `POST` | `/api/reviews` | `student`, `teacher` | Submit 1–5 star rating & verified feedback (1 per property) |
-| `GET` | `/api/reviews/my` | `student`, `teacher` | Reviews authored by student/faculty member |
-| `GET` | `/api/properties/owner/reviews` | `room_owner` | Tenant reviews across owner listings |
-| `POST` | `/api/reports` | `student`, `teacher` | File grievance report (rate-limited, 5/15min) |
-| `GET` | `/api/reports/me` | `student`, `teacher` | Grievance history and resolution tracking |
-| `GET` | `/api/admin/properties` | `admin` | Paginated listing of all properties with moderation filters |
-| `PATCH` | `/api/admin/properties/:id/status` | `admin` | Approve or reject listing (conflict-of-interest protected) |
-| `GET` | `/api/admin/users` | `admin` | User directory with search and role/status filtering |
-| `PATCH` | `/api/admin/users/:id/status` | `admin` | Activate or deactivate user accounts (self-lockout protected) |
-| `GET` | `/api/admin/enquiries/stats` | `admin` | System-wide inquiry turnaround telemetry and response SLA |
-| `GET` | `/api/admin/reviews` | `admin` | Platform reviews moderation desk |
-| `PATCH` | `/api/admin/reviews/:id/moderation` | `admin` | Hide or restore flagged reviews |
-| `GET` | `/api/admin/reports` | `admin` | Central grievance desk with status updates and resolution notes |
+Nivasa Hub uses the following deployment architecture:
+
+| Component | Hosting Platform |
+|---|---|
+| Frontend | Netlify |
+| Backend | Render |
+| Database | TiDB Cloud |
+| Image Storage | Cloudinary |
+
+**Live Links:**
+
+- Frontend: https://nivasanest.netlify.app
+- Backend: https://nivasa-hub-backend.onrender.com
+- API Health Check: https://nivasa-hub-backend.onrender.com/api/health
 
 ---
 
-## 🔑 10. Admin Account Provisioning (Secure CLI)
+## ⚠️ Current Limitations
 
-Public registration strictly prohibits assigning the `admin` role. Administrator accounts must be created using the secure bootstrap CLI utility:
+The following limitations were identified during the project audit:
 
-```bash
-node backend/scripts/createAdmin.js "<Full Name>" "<Email>" "<Password>"
-```
-
-**Example:**
-```bash
-node backend/scripts/createAdmin.js "Campus Housing Admin" "admin@institution.edu" "SuperSecurePass123!"
-```
-
-- Enforces a minimum 8-character password.
-- Cryptographically hashes the password with bcrypt prior to insertion.
-- Sets `is_active = 1` and `is_verified = 1`.
+- Production database cluster and database identity require further verification.
+- Production currently returns zero approved property listings.
+- Standalone property photo management has a frontend issue.
+- Contact form submission is not connected to a backend service.
+- Password reset and email verification are not implemented.
+- College directory currently uses static suggestions.
+- Frontend automated tests are not configured.
+- Some responsive layouts and colour contrast issues need improvement.
+- Additional security hardening and API rate limiting are required.
 
 ---
 
-## 🚀 11. Production Deployment Checklist
+## 🚀 Future Enhancements
 
-Follow this exact sequence when preparing and launching Nivasa Hub in production:
-
-1. **Provision Hosted MySQL**:
-   - Create a managed MySQL 8.0+ instance (e.g., PlanetScale, Railway, AWS RDS, Aiven).
-   - Ensure the database character set is `utf8mb4`.
-2. **Execute Schema Migration**:
-   - Run `backend/database/schema.sql` against the production database.
-   - Verify that all 10 tables are created with proper foreign keys and constraints.
-3. **Deploy the Express Backend**:
-   - Host on a Node.js-capable cloud platform (e.g., Render, Railway, AWS ECS, Fly.io).
-   - Configure environment variables: `PORT`, `NODE_ENV=production`, `CLIENT_URL`, `JWT_SECRET`, `DB_*`.
-   - Verify the health check at `/api/health` returns `status: ok` and `database.connected: true`.
-4. **Deploy the React Frontend**:
-   - Host on a static hosting platform (e.g., Vercel, Netlify, Cloudflare Pages).
-   - Set build command: `npm run build`, output directory: `dist`.
-   - Set environment variable `VITE_API_BASE_URL` pointing to the live backend `/api` endpoint.
-5. **Configure HTTPS, CORS & Cookie Domains**:
-   - Enforce HTTPS on both domains.
-   - If deploying on the same domain or subdomains (e.g., `app.domain.com` and `api.domain.com`), set `COOKIE_SAME_SITE=lax` and `COOKIE_DOMAIN=.domain.com`.
-   - If deploying cross-domain (e.g., `*.vercel.app` and `*.onrender.com`), set `COOKIE_SAME_SITE=none` and `COOKIE_SECURE=true`.
-6. **Bootstrap Initial Administrator**:
-   - Run `node backend/scripts/createAdmin.js` using SSH/console or one-off cloud job.
-7. **Run Post-Deployment Smoke Tests**:
-   - Test student registration and login.
-   - Test landlord listing creation.
-   - Test admin review and approval.
-   - Test public search and bookmarking.
+- Implement password recovery and email verification.
+- Integrate a live college directory.
+- Introduce interactive maps and location-based accommodation discovery.
+- Add advanced property recommendations.
+- Improve frontend testing using Vitest and React Testing Library.
+- Implement URL-based navigation.
+- Improve security with additional middleware and token revocation.
+- Add structured property attributes such as bedrooms, bathrooms, amenities, and gender preferences.
+- Improve performance through React lazy loading and code splitting.
+- Enhance mobile responsiveness and accessibility.
 
 ---
 
-## 🔮 12. Production Storage Transition & Future Roadmap
+## 📊 Project Status
 
-- **Cloud Image Storage**: Stage 12 direct property photo uploads currently use the local file system provider (`backend/uploads/properties/`) with binary magic-byte inspection and UUID naming. For containerized cloud environments (e.g., Render, Railway, AWS ECS) with ephemeral disks, plug in Cloudinary or Cloudflare R2 / AWS S3 via the isolated `storageService.js` adapter.
-- **Email Verification**: User registration activates accounts directly for demonstration purposes; production deployments should integrate SMTP/SendGrid/SES to verify student `.edu` institutional email addresses.
-- **Direct Real-Time Chat**: Direct enquiries table is structured in the database; WebSocket / Socket.io integration can be added for live real-time messaging.
-- **Payment & Rent Escrow**: Secure advance token payments via Razorpay / Stripe for holding deposits.
+Nivasa Hub has a developed frontend, modular backend, relational database, role-based authentication, and core accommodation management workflows.
+
+The recorded local audit verified 246 backend tests and a successful frontend production build.
+
+However, additional production database verification, security improvements, UI fixes, and live deployment testing are required before the platform can be considered fully production-ready.
 
 ---
 
-## 📄 Academic Project Notice
-This project is developed for academic demonstration. All initial listings are sample listings. No private owner contact credentials or sensitive financial data are published without explicit authorization.
+**Nivasa Hub – Making Student Accommodation Discovery Simpler, Smarter, and More Accessible.**
